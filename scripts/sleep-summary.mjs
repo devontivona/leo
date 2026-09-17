@@ -158,6 +158,7 @@ async function main() {
           endClock: bedtime.end_at ? fmtClock(bedtime.end_at) : null,
           durationMinutes: bedtimeMs != null ? Math.round(bedtimeMs / 60000) : null,
           total: bedtimeMs != null ? fmtDurationWords(bedtimeMs) : null,
+          note: bedtime.note ?? null,
         }
       : null,
     overnightFeeds: {
