@@ -1,6 +1,20 @@
 import type { NextConfig } from "next";
 
+// The site everyone uses is this dev server, behind Cloudflare. Dev file names don't
+// change when their contents do, and Cloudflare tells browsers to keep scripts for
+// 4 hours, so a reload could run old code. Two fixes, both dev-only: keep Cloudflare
+// from caching them, and give their URLs a new ?dpl= each time the server starts.
+const dev = process.env.NODE_ENV === "development";
+if (dev) process.env.LEO_DEV_BOOT ??= `dev-${Date.now().toString(36)}`; // child processes inherit it
+
 const nextConfig: NextConfig = {
+  ...(dev && {
+    deploymentId: process.env.LEO_DEV_BOOT,
+    headers: async () => [
+      { source: "/_next/static/:path*", headers: [{ key: "Cloudflare-CDN-Cache-Control", value: "no-store" }] },
+    ],
+  }),
+
   // Allow the dev machine's LAN hostname so HMR works when testing on the
   // iPhone over the local network, plus the devbox public subdomain that
   // proxies in over HTTPS (Next 16 blocks cross-origin dev resources by
