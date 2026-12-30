@@ -19,10 +19,11 @@ import solidsDay from "./art/solids-day.png";
 import { P } from "./chrome";
 import type { Glyph } from "./icons";
 
-function Art({ src }: { src: StaticImageData }) {
+/** `px` is the size of one art pixel. The panel uses P; the web app uses 2. */
+function Art({ src, px = P }: { src: StaticImageData; px?: number }) {
   // next/image would resample it.
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src.src} alt="" width={src.width * P} height={src.height * P} style={{ display: "block", flex: "none", maxWidth: "none", imageRendering: "pixelated" }} />;
+  return <img src={src.src} alt="" width={src.width * px} height={src.height * px} style={{ display: "block", flex: "none", maxWidth: "none", imageRendering: "pixelated" }} />;
 }
 
 /** Side of a square picture, in px. */
@@ -32,19 +33,19 @@ export const PICTURE = solids.width * P;
 const SCENES: Record<Exclude<Glyph, "diaper">, StaticImageData> = { bedtime, bottle, nap, nurse, solids };
 const BY_DAY: Partial<typeof SCENES> = { bottle: bottleDay, nurse: nurseDay, solids: solidsDay };
 
-export function Picture({ glyph, day }: { glyph: Glyph; day: boolean }) {
+export function Picture({ glyph, day, px }: { glyph: Glyph; day: boolean; px?: number }) {
   const scene = glyph === "diaper" ? "nap" : glyph;
-  return <Art src={(day && BY_DAY[scene]) || SCENES[scene]} />;
+  return <Art src={(day && BY_DAY[scene]) || SCENES[scene]} px={px} />;
 }
 
 /** The same size, for when there's no plan: his computer in his room. */
-export function RoomPicture({ mood }: { mood: "awake" | "asleep" }) {
-  return <Art src={mood === "asleep" ? roomAsleep : roomAwake} />;
+export function RoomPicture({ mood, px }: { mood: "awake" | "asleep"; px?: number }) {
+  return <Art src={mood === "asleep" ? roomAsleep : roomAwake} px={px} />;
 }
 
 /** Leo, as his own computer. */
-export function LeoMac({ mood }: { mood: "awake" | "asleep" }) {
-  return <Art src={mood === "asleep" ? macAsleep : macAwake} />;
+export function LeoMac({ mood, px }: { mood: "awake" | "asleep"; px?: number }) {
+  return <Art src={mood === "asleep" ? macAsleep : macAwake} px={px} />;
 }
 
 /** The whole screen: the house at night. */

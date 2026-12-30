@@ -17,7 +17,7 @@ type View = { kind: "gallery" } | { kind: "detail"; id: string } | { kind: "crop
 
 /**
  * My Photos — upload, browse, and publish one photo at a time to Leo's EO frame.
- * Client-rooted like My Schedule: loads through Server Actions on mount and holds
+ * Client-rooted like My Day: loads through Server Actions on mount and holds
  * everything in useState, refetching after each mutation. A short-lived banner
  * confirms a successful publish.
  */

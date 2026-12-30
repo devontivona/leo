@@ -4,7 +4,7 @@ import { getSql } from "@/lib/db";
 import { assertAuthorized } from "@/lib/auth";
 import type { FoodLogDTO } from "@/app/components/food-journal/types";
 
-// Data Access Layer for My Food Journal. Same shape as data/events.ts /
+// Data Access Layer for My Food Blog. Same shape as data/events.ts /
 // data/photos.ts: Zod validation at the client trust boundary,
 // assertAuthorized() before every DB touch, raw rows mapped to DTOs.
 // Lives in its own table (food_log), not `events` — see db/0006's comment for

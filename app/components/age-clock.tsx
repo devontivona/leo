@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 // Leo was born May 25, 2026 at 9:06 AM (local time). Month is 0-indexed.
-const BIRTH = new Date(2026, 4, 25, 9, 6, 0).getTime();
+export const BIRTH = new Date(2026, 4, 25, 9, 6, 0).getTime();
 
 function ageLabel(now: number): string {
   let s = Math.max(0, Math.floor((now - BIRTH) / 1000));

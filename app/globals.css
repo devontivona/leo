@@ -62,3 +62,26 @@ textarea,
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+/*
+ * Desktop icons are 48 x 48 pixel art (drawn by trmnl/art/icons.py). Each art pixel
+ * covers a whole number of device pixels, so they stay sharp on every screen.
+ */
+.pixel-icon {
+  --art-pixel: 1px;
+  width: calc(48 * var(--art-pixel));
+  height: calc(48 * var(--art-pixel));
+  image-rendering: pixelated;
+}
+
+@media (min-resolution: 2dppx) {
+  .pixel-icon {
+    --art-pixel: 1.5px;
+  }
+}
+
+@media (min-resolution: 3dppx) {
+  .pixel-icon {
+    --art-pixel: calc(4px / 3);
+  }
+}

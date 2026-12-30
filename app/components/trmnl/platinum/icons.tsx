@@ -23,16 +23,16 @@ export function glyphFor(e: { kind: ScreenKind; title: string; detail: string })
 }
 
 /** `cells` is the tile's size in Mac pixels: 16, or 14 when rows are tight. */
-export function Tile({ glyph, planned, cells }: { glyph: Glyph; planned?: boolean; cells: 14 | 16 }) {
+export function Tile({ glyph, planned, cells, px = P }: { glyph: Glyph; planned?: boolean; cells: 14 | 16; px?: number }) {
   const last = cells - 1;
   // Dotted border: every other Mac pixel around the edge.
   const dots = Array.from({ length: cells }, (_, y) =>
     Array.from({ length: cells }, (_, x) => ((x === 0 || y === 0 || x === last || y === last) && (x + y) % 2 === 0 ? "#" : ".")).join(""));
-  const inset = ((cells - 12) / 2) * P;
+  const inset = ((cells - 12) / 2) * px;
   return (
-    <span style={{ position: "relative", display: "block", width: cells * P, height: cells * P, flex: "none", background: planned ? PAPER : INK }}>
-      {planned && <Bitmap rows={dots} style={{ position: "absolute", left: 0, top: 0 }} />}
-      <Bitmap rows={GLYPHS[glyph]} color={planned ? INK : PAPER} style={{ position: "absolute", left: inset, top: inset }} />
+    <span style={{ position: "relative", display: "block", width: cells * px, height: cells * px, flex: "none", background: planned ? PAPER : INK }}>
+      {planned && <Bitmap rows={dots} px={px} style={{ position: "absolute", left: 0, top: 0 }} />}
+      <Bitmap rows={GLYPHS[glyph]} px={px} color={planned ? INK : PAPER} style={{ position: "absolute", left: inset, top: inset }} />
     </span>
   );
 }

@@ -10,13 +10,14 @@ export function QuickAddBar({ open, onOpen }: { open: FormKind; onOpen: (k: Form
     <Button
       variant={open === kind ? "default" : "normal"}
       onClick={() => onOpen(open === kind ? "none" : kind)}
-      className="flex-1"
+      className="flex-auto"
+      style={{ padding: "0 0.35rem", minHeight: "2.7rem" }}
     >
       {label}
     </Button>
   );
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-1.5">
       {tab("feed", "Feed")}
       {tab("nap", "Nap")}
       {tab("bedtime", "Bedtime")}

@@ -554,7 +554,7 @@ async function createDiaper(flags, { pee, poo }) {
 }
 
 // ---------------------------------------------------------------------------
-// My Food Journal — a separate table (food_log), not `events` (see
+// My Food Blog — a separate table (food_log), not `events` (see
 // db/0006_food_journal.sql). Its own row→DTO/describe/create, mirroring the
 // shape above but for a different record (food name + verdict + reaction).
 // ---------------------------------------------------------------------------
@@ -796,7 +796,7 @@ Logging (happens "now" by default):
   pee      Log a wet diaper.
   poop     Log a dirty diaper.    --wet  (also wet)
   diaper   Log a diaper.    --pee  --poo   (neither = a dry change)
-  food     Log a food-journal entry.    --item <name>  --liked/--disliked/--unsure  --reaction <none|mild|severe>
+  food     Log a food-blog entry.    --item <name>  --liked/--disliked/--unsure  --reaction <none|mild|severe>
 
 Reading:
   log      Show recent events and their ids.    --limit <n>  (default 20)
@@ -825,7 +825,7 @@ Shared options:
   -h, --help     Show this help.
 
 Times are entered and shown in your local zone (Pacific by default), and stored
-UTC — matching the My Schedule app. Set LEO_TZ in ~/.config/leo/env to change it.
+UTC — matching the My Day app. Set LEO_TZ in ~/.config/leo/env to change it.
 
 Examples:
   leo feed --bottle --ml 120
@@ -869,7 +869,7 @@ as they were. It prints the event before and after.
   leo edit 3f9a12c4 --ml 180
 
 leo delete <id>      Remove it, and show what it was. There's no undo.
-Food-journal entries can't be edited here; use My Food Journal.
+Food-blog entries can't be edited here; use My Food Blog.
 `;
 
 const TOPICS = {

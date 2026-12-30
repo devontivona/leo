@@ -97,7 +97,7 @@ EAS will prompt for your Apple credentials and manage signing/provisioning.
 
 ## 4. Verify on-device
 
-1. Open Leo, launch **My Schedule**, **Start** a feed.
+1. Open Leo, launch **My Day**, **Start** a feed.
 2. **Flip the ringer switch to silent** and **lock the phone**.
 3. At the 5-minute mark, the **chime sounds** (and repeats every 5 min).
 4. The **Live Activity** shows on the Lock Screen + Dynamic Island and the timer

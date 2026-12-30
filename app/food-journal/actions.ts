@@ -1,6 +1,6 @@
 "use server";
 
-// Thin Server Action wrappers for My Food Journal. All validation,
+// Thin Server Action wrappers for My Food Blog. All validation,
 // authorization, and SQL live in the server-only DAL (data/food-log.ts);
 // these just cross the client→server boundary — same approach as
 // app/schedule/actions.ts and app/photos/actions.ts.

@@ -1,5 +1,5 @@
 // Placeholder content for Milestones, just enough to test the window chrome and
-// the Platinum vocabulary inside a window. (My Schedule and My Photos are now
+// the Platinum vocabulary inside a window. (My Day and My Photos are now
 // real — see app/components/schedule/ and app/components/photos/.)
 import { Well } from "./ui/well";
 

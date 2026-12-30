@@ -1,4 +1,4 @@
-// Shared, plain-data types for My Food Journal. No runtime imports here, so
+// Shared, plain-data types for My Food Blog. No runtime imports here, so
 // this is safe to import from both the server-only DAL and client components
 // (same split as app/components/schedule/types.ts).
 

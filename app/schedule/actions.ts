@@ -12,7 +12,7 @@ import {
   createTimedEvent,
   deleteEvent,
   getActiveEvents,
-  listEvents,
+  listDay,
   startTimedEvent,
   stopTimedEvent,
   type CreateDiaperInput,
@@ -27,8 +27,8 @@ async function thenRefresh<T>(change: Promise<T>): Promise<T> {
   return result;
 }
 
-export async function listEventsAction(opts?: { limit?: number }) {
-  return listEvents(opts);
+export async function listDayAction(range: { from: string; to: string }) {
+  return listDay(range);
 }
 
 export async function getActiveEventsAction() {

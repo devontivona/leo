@@ -3,7 +3,7 @@
 Shows Leo's day so far and an AI-proposed plan for the rest of it.
 
 ```
-leo CLI / My Schedule ──► Neon ──► Leo (Next.js)
+leo CLI / My Day ──► Neon ──► Leo (Next.js)
                                     ├─ plan:   OpenRouter, only when something changed
                                     ├─ draw:   /trmnl/screen, captured by headless Chrome
                                     ├─ 16-gray PNG (lib/trmnl/png.ts)

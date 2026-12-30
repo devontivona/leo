@@ -6,12 +6,15 @@ Guidance for AI agents working in this repo. See `README.md` for the project ove
 
 A private Next.js site for tracking baby stuff and storing photos, styled as a
 **Mac OS 9 Platinum** desktop. The desktop holds app icons; opening one launches
-a classic OS 9 window. Apps so far: **My Schedule** (sleep/feeding/diapers as one
-timeline), **Photo Albums**, **Milestones**.
+a classic OS 9 window. Apps so far: **My Day** (sleep/feeding/diapers: log
+them, see the day and the plan, page back through past days), **Photo Albums**, **Food
+Blog** (`food-journal/` in code), **Milestones**, and the TRMNL display's windows (`app/components/today/`):
+**Up Next**, **My Messages**, plus **About This Baby** in the Apple menu. Those share
+their copy with the display via `platinum/model.ts`. Icons: `trmnl/art/icons.py`.
 
 The framing is that this is **Leo's own 90s computer** in his room — he "runs"
 his life from it (he can't; he's a baby; that's the joke). Write all
-user-facing copy from his first-person point of view: *My Schedule*, *My
+user-facing copy from his first-person point of view: *My Day*, *My
 Photos*, not "Baby Tracker." Keep that voice playful and consistent.
 
 ## Design intent

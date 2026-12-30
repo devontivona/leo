@@ -151,6 +151,26 @@ export async function listEvents(opts?: { limit?: number }): Promise<EventDTO[]>
   return rows.map(rowToDTO);
 }
 
+const DayRange = z.object({ from: z.iso.datetime(), to: z.iso.datetime() });
+
+/**
+ * One local day, oldest first, plus the night that led into it. The viewer decides
+ * where the day starts and ends (their midnight, as UTC).
+ */
+export async function listDay(range: { from: string; to: string }): Promise<EventDTO[]> {
+  const { from, to } = DayRange.parse(range);
+  await assertAuthorized();
+  const sql = getSql();
+  const rows = (await sql`
+    select * from events
+    where (start_at >= ${from} and start_at < ${to})
+       or (type = 'bedtime' and start_at < ${from} and end_at >= ${from} and end_at < ${to})
+       or (type = 'bedtime' and start_at < ${from} and end_at is null and now() >= ${from} and now() < ${to})
+    order by start_at
+  `) as Row[];
+  return rows.map(rowToDTO);
+}
+
 /** In-progress timers to resume. Diapers are always end_at NULL, so exclude them. */
 export async function getActiveEvents(): Promise<EventDTO[]> {
   await assertAuthorized();

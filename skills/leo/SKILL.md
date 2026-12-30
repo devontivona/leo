@@ -6,10 +6,10 @@ metadata:
 allowed-tools: Bash(leo:*)
 ---
 
-# leo: log My Schedule from the terminal
+# leo: log My Day from the terminal
 
 `leo` is Leo's own command-line tool for keeping his schedule — the same
-feeds / naps / diapers timeline you see in the **My Schedule** app, written to
+feeds / naps / diapers timeline you see in the **My Day** app, written to
 the same database. It's how Leo "runs his life from his computer" (he can't;
 he's a baby; that's the joke). Use it to log events as they happen and to check
 when he last ate, slept, or was changed.
@@ -120,14 +120,14 @@ event back as JSON instead of a human confirmation.
 
 You never deal with UTC. Times are **entered and displayed in the household's
 local timezone — Pacific by default** — and stored as UTC under the hood, so the
-CLI and the My Schedule app always agree. So `leo feed --at "14:30"` means 2:30pm
+CLI and the My Day app always agree. So `leo feed --at "14:30"` means 2:30pm
 Pacific, and `leo log` prints Pacific times. To change the default, set
 `LEO_TZ=America/Denver` (an IANA name) in `~/.config/leo/env`, or pass `--tz` for
 a one-off (e.g. logging while traveling).
 
 ## Tips for agents
 
-- Write in Leo's playful first-person voice — it's **My Schedule**, not a "baby
+- Write in Leo's playful first-person voice — it's **My Day**, not a "baby
   tracker." Confirm what you logged back to the parent ("Logged a 120ml bottle
   at 2:14 PM").
 - Default to **now**. Only reach for `--ago`/`--at` when the parent says it

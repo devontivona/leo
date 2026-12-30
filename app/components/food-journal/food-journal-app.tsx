@@ -8,8 +8,8 @@ import { FoodJournalList } from "./food-journal-list";
 import type { FoodLogDTO } from "./types";
 
 /**
- * My Food Journal — what Leo ate, whether he liked it, and any reaction.
- * Client-rooted like My Schedule / My Photos: loads through Server Actions on
+ * My Food Blog — what Leo ate, whether he liked it, and any reaction.
+ * Client-rooted like My Day / My Photos: loads through Server Actions on
  * mount, holds everything in useState, refetches after each mutation.
  */
 export function FoodJournalApp() {
@@ -28,7 +28,7 @@ export function FoodJournalApp() {
         const list = await listFoodLogAction();
         if (alive) setEntries(list);
       } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : "Couldn't load the food journal.");
+        if (alive) setError(e instanceof Error ? e.message : "Couldn't load my food blog.");
       }
     })();
     return () => {
