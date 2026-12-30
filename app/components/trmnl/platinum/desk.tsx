@@ -42,9 +42,22 @@ function BigTime({ at, size, half = 36 }: { at: Clock; size: number; half?: numb
   );
 }
 
+/**
+ * Chicago placed by its ink, not its box: `left`/`right` is where the black
+ * starts or ends, `baseline` where it stands. Every glyph has 1/12 em of space on
+ * each side, except "1", which has 2/12 on its left.
+ */
+function Ink({ size, left, right, baseline, maxWidth, children }: { size: number; left?: number; right?: number; baseline: number; maxWidth?: number; children: string }) {
+  const pad = Math.round((size / 12) * (children.startsWith("1") ? 2 : 1));
+  const x = left !== undefined ? { left: left - pad } : { right: right! - Math.round(size / 12) };
+  // With line-height 1.25 the baseline falls 1.019 em below the top of the box.
+  return <Chi size={size} style={{ position: "absolute", ...x, top: baseline - Math.round(size * 1.019), lineHeight: 1.25, ...(maxWidth && { ...clip, maxWidth: maxWidth + 2 * pad }) }}>{children}</Chi>;
+}
+
 function HeroWindow({ data }: { data: ScreenData }) {
   const hero = heroOf(data);
   const inner = LEFT_W - 36;
+  const HERO_H = HERO.h - 90; // inside the frame and title bar
   if (!hero) {
     return (
       <Win title="Welcome" box={HERO} paper>
@@ -60,22 +73,21 @@ function HeroWindow({ data }: { data: ScreenData }) {
       </Win>
     );
   }
-  const { item, label, lead, at, note } = hero;
-  const size = at.time.length > 4 ? 228 : 252;
-  const textX = 27 + PICTURE + 2 * P + 33;
-  const textW = inner - textX - 27;
+  // Title, eyebrow and time share one left edge. The picture sits opposite, and
+  // AM/PM ends on the picture's right edge.
+  const { item, label, eyebrow, at } = hero;
+  const M = 24;
+  const side = PICTURE + 2 * P;
+  const textW = inner - 2 * M - side - 30;
+  const size = at.time.length > 4 ? 240 : 264;
+  const title = fit(item.title, textW, [120, 96, 72, 60, 48, 36], 0.68);
   return (
     <Win title={label} box={HERO} paper>
-      <div style={{ position: "absolute", left: 24, top: 21, padding: P, background: INK }}><Picture glyph={glyphFor(item)} day={isDaytime(item.startAt, data.timeZone)} /></div>
-      <div style={{ position: "absolute", left: textX, top: 21, width: textW, height: PICTURE + 2 * P, display: "flex", flexDirection: "column", justifyContent: "center", gap: 12 }}>
-        <Chi size={fit(item.title, textW, [120, 96, 72, 60, 48, 36])} style={{ ...clip, lineHeight: 1.2 }}>{item.title}</Chi>
-        {note && <span style={{ flex: "none", ...TAILS, fontSize: note.length > 18 ? 36 : 48, lineHeight: note.length > 18 ? "42px" : "54px", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" }}>{note}</span>}
-        {lead && <Chi size={36} style={{ ...clip, lineHeight: 1.25 }}>{lead}</Chi>}
-      </div>
-      {/* Chicago's digits stop about an eighth of an em above the line box. */}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 27 - Math.round(size * 0.11), display: "flex", justifyContent: "center" }}>
-        <BigTime at={at} size={size} half={size > 228 ? 72 : 60} />
-      </div>
+      <Ink size={title} left={M} baseline={M + Math.round(title * 0.75)} maxWidth={textW}>{item.title}</Ink>
+      <Ink size={36} left={M} baseline={M + side}>{eyebrow}</Ink>
+      <div style={{ position: "absolute", right: M, top: M, padding: P, background: INK }}><Picture glyph={glyphFor(item)} day={isDaytime(item.startAt, data.timeZone)} /></div>
+      <Ink size={size} left={M} baseline={HERO_H - M}>{at.time}</Ink>
+      <Ink size={at.time.length > 4 ? 60 : 72} right={M} baseline={HERO_H - M}>{at.half}</Ink>
     </Win>
   );
 }
@@ -113,8 +125,8 @@ function SaysWindow({ data }: { data: ScreenData }) {
 }
 
 /**
- * One line of the day. Real things get a solid tile and bold Chicago; planned
- * things a dotted tile, a "~" and lighter type. AM/PM is left out: the list is
+ * One line of the day. Real things get a solid tile; planned things a dotted
+ * tile and a "~". AM/PM is left out: the list is
  * in order, and last night's bedtime says when it ended.
  */
 function Row({ item, h, planned, tz }: { item: ScreenEvent | PlanItem; h: number; planned?: boolean; tz: string }) {
@@ -125,9 +137,7 @@ function Row({ item, h, planned, tz }: { item: ScreenEvent | PlanItem; h: number
     <li style={{ height: h, display: "flex", alignItems: "center", paddingLeft: 18, gap: 15 }}>
       <Tile glyph={glyphFor(item)} planned={planned} cells={h >= 54 ? 16 : 14} />
       <span style={{ width: 126, flex: "none", textAlign: "right", fontSize: 36, whiteSpace: "nowrap" }}>{planned ? "~" : ""}{split(item.startAt, tz).time}</span>
-      {planned
-        ? <span style={{ width: 165, flex: "none", fontSize: 36, lineHeight: "45px", ...clip }}>{item.title}</span>
-        : <Chi size={36} style={{ width: 165, flex: "none", ...clip, lineHeight: 1.25 }}>{item.title}</Chi>}
+      <Chi size={36} style={{ width: 165, flex: "none", ...clip, lineHeight: 1.25 }}>{item.title}</Chi>
       <span style={{ flex: 1, minWidth: 0, marginRight: 12, fontSize: 36, lineHeight: "36px", ...TAILS, ...(lines === 1 ? clip : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" }) }}>{detail}</span>
     </li>
   );

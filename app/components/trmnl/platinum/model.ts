@@ -20,9 +20,8 @@ export function isDaytime(iso: string, timeZone: string): boolean {
 export interface Hero {
   item: PlanItem;
   label: string;
-  lead: string; // small words before the big time; "" when it speaks for itself
+  eyebrow: string; // what the big time means, ≤ 22 chars
   at: Clock;
-  note: string;
 }
 
 /** A nap the plan says has begun. Naps are logged once they end, so "awake" can lag. */
@@ -38,11 +37,11 @@ export function heroOf(d: ScreenData): Hero | null {
   const asleep = presumedNap(d);
   if (asleep?.endAt) {
     const over = ms(asleep.endAt) <= ms(d.now);
-    return { item, label: "On Now, Probably", lead: over ? "Should be up by now" : "Up around", at: split(asleep.endAt, tz), note: `Since about ${clock(item.startAt, tz)}` };
+    return { item, label: "On Now, Probably", eyebrow: over ? "Expected up at" : "Waking up around", at: split(asleep.endAt, tz) };
   }
   const due = ms(item.startAt) <= ms(d.now);
-  const note = item.endAt ? `Then up around ${clock(item.endAt, tz)}` : "";
-  return { item, label: due ? "Due Now" : "Up Next", lead: due ? "Any minute. Planned for" : "", at: split(item.startAt, tz), note: item.detail || note };
+  const eyebrow = due ? "Was expected at" : { nap: "Falling asleep around", feed: /nurs/i.test(item.title) ? "Nursing around" : "Served around", bedtime: "Lights out around" }[item.kind];
+  return { item, label: due ? "Due Now" : "Up Next", eyebrow, at: split(item.startAt, tz) };
 }
 
 export interface Status { lead: string; since: Clock | null; caption: string; progress: number | null }
