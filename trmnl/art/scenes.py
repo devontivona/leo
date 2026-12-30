@@ -249,7 +249,7 @@ def bottle(day=False):
     s.glow(214, 74, 60, .8, 26)
     s.poly([(212, 82), (234, 82), (254, 89), (224, 89)], "ink", 0)
     bottle_at(s, 206, 28)
-    for x, letter in ((30, "L"), (48, "E"), (67, "O")):  # wooden blocks for company
+    for x, letter in ((84, "L"), (102, "E"), (121, "O")):  # wooden blocks, clear of the edge phones trim
         block(s, x, 68, letter)
     return quiet(s, .35 if day else .7)
 
@@ -336,8 +336,6 @@ def trophies():
     s.line([(0, 74), (W, 74)], "ink", 0)
     s.line([(0, 75), (W, 75)], "wood", 1.4)
     s.line([(0, 82), (W, 82)], "ink", 0)
-    for i, (x, c) in enumerate(((22, "L"), (39, "E"), (56, "O"))):
-        block(s, x, 58, c)
     bear(s, 92, 73, .5, 1.3)
     # a medal, pinned to the wall
     for x, y in ((258, 22),):

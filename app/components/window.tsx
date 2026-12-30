@@ -18,6 +18,8 @@ export interface WindowProps {
   width?: number;
   /** Smallest height the grow box allows, in rem. */
   minHeight?: number;
+  /** No margin around the content, so a picture can run to the frame. The app adds its own. */
+  flush?: boolean;
   children: ReactNode;
 }
 
@@ -30,6 +32,7 @@ export function Window({
   onClose,
   width = 22,
   minHeight = 8,
+  flush,
   children,
 }: WindowProps) {
   // Open all the way on screen, even on a phone.
@@ -207,7 +210,7 @@ export function Window({
           both floating and maximized modes. min-h-0 lets the flex child shrink. */}
       {!collapsed && (
         <div
-          className="mx-1 mb-1 flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain px-1 pb-1 pt-2"
+          className={`flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain ${flush ? "" : "mx-1 mb-1 px-1 pb-1 pt-2"}`}
           style={{ background: PLATINUM }}
         >
           {children}

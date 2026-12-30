@@ -1,6 +1,7 @@
 // What the screen says, worked out from the data. All copy is Leo talking.
 import { clock } from "@/lib/trmnl/time";
 import type { PlanItem, ScreenData, ScreenEvent } from "@/lib/trmnl/types";
+import { formatDurationWords } from "../../schedule/format";
 
 const ms = (iso: string) => Date.parse(iso);
 
@@ -52,7 +53,16 @@ export function heroOf(d: ScreenData): Hero | null {
   return { item, label: due ? "Due Now" : "Up Next", eyebrow, at: split(item.startAt, tz) };
 }
 
-export interface Status { lead: string; since: Clock | null; caption: string; progress: number | null }
+export interface Status {
+  lead: string;
+  since: Clock | null;
+  caption: string;
+  progress: number | null;
+  /** The website has room to say what the bar measures (above it) and what's left (below). */
+  bar: { title: string; left: string };
+}
+
+const UP_TO_ME = "Time remaining: that's up to me.";
 
 export function statusOf(d: ScreenData): Status {
   const tz = d.timeZone;
@@ -60,16 +70,24 @@ export function statusOf(d: ScreenData): Status {
   const guess = presumedNap(d);
   if (guess) {
     const over = presumedUp(d);
-    return { lead: over ? "Probably just woke up" : "Probably asleep", since: null, caption: "I file my nap reports afterwards.", progress: null };
+    return { lead: over ? "Probably just woke up" : "Probably asleep", since: null, caption: "I file my nap reports afterwards.", progress: null, bar: { title: over ? "Waking up, probably" : "Nap in progress, probably", left: "I file my nap reports afterwards." } };
   }
-  if (d.state.kind === "napping") return { lead: since ? "Napping since" : "Napping", since, caption: "Time remaining: that's up to me.", progress: null };
-  if (d.state.kind === "asleep") return { lead: since ? "Asleep since" : "Asleep", since, caption: "Time remaining: that's up to me.", progress: null };
+  if (d.state.kind === "napping") return { lead: since ? "Napping since" : "Napping", since, caption: UP_TO_ME, progress: null, bar: { title: "Nap in progress", left: UP_TO_ME } };
+  if (d.state.kind === "asleep") return { lead: since ? "Asleep since" : "Asleep", since, caption: UP_TO_ME, progress: null, bar: { title: "Night sleep in progress", left: UP_TO_ME } };
   const lead = since ? "Awake since" : "I'm awake";
   const sleep = d.plan.find((p) => p.kind !== "feed");
-  if (!sleep || !d.state.since) return { lead, since, caption: "Time until my next nap: still calculating.", progress: null };
+  if (!sleep || !d.state.since) return { lead, since, caption: "Time until my next nap: still calculating.", progress: null, bar: { title: "Time until my next nap", left: "Still calculating." } };
   const from = ms(d.state.since);
   const progress = Math.min(1, Math.max(0, (ms(d.now) - from) / Math.max(1, ms(sleep.startAt) - from)));
-  return { lead, since, progress, caption: `${Math.round(progress * 100)}% sleepy` };
+  const caption = `${Math.round(progress * 100)}% sleepy`;
+  const left = ms(sleep.startAt) - ms(d.now);
+  return {
+    lead, since, progress, caption,
+    bar: {
+      title: sleep.kind === "bedtime" ? "Time until bedtime" : "Time until my next nap",
+      left: `${left >= 60_000 ? `About ${formatDurationWords(left)} left` : "Any minute now"}, ${caption}`,
+    },
+  };
 }
 
 export function headlineOf(d: ScreenData): string {

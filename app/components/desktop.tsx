@@ -118,6 +118,9 @@ export function Desktop() {
             <Window
               key={id}
               title={app.name}
+              // Wide enough for the whole of their pictures, where there's room.
+              width={id === "upNext" || id === "milestones" ? 26.5 : undefined}
+              flush={id === "upNext" || id === "milestones"}
               initialPosition={INITIAL_POS[id]}
               // Its pinned header needs room for the list below it.
               minHeight={id === "myDay" ? 18 : undefined}

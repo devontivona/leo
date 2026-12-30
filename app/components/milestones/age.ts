@@ -12,3 +12,15 @@ export function ageOn(day: string): string {
   if (months < 4) return say(Math.floor(days / 7), "week");
   return months < 24 ? say(months, "month") : say(Math.floor(months / 12), "year");
 }
+
+/** Leo's age at a moment, in calendar years, months and days. */
+export function ageAt(now: Date): { years: number; months: number; days: number } {
+  const born = new Date(BIRTH);
+  let months = (now.getFullYear() - born.getFullYear()) * 12 + now.getMonth() - born.getMonth();
+  let days = now.getDate() - born.getDate();
+  if (days < 0) {
+    months -= 1;
+    days += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); // the length of last month
+  }
+  return { years: Math.floor(months / 12), months: months % 12, days };
+}

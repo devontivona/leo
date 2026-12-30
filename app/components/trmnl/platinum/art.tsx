@@ -20,11 +20,11 @@ import trophies from "./art/trophies.png";
 import { P } from "./chrome";
 import type { Glyph } from "./icons";
 
-/** `px` is the size of one art pixel. `grow` stretches it when its container is wider than that. */
-function Art({ src, px = P, grow }: { src: StaticImageData; px?: number; grow?: boolean }) {
+/** `px` is the size of one art pixel. */
+function Art({ src, px = P }: { src: StaticImageData; px?: number }) {
   // next/image would resample it.
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src.src} alt="" width={src.width * px} height={src.height * px} style={{ display: "block", flex: "none", maxWidth: "none", minWidth: grow ? "100%" : undefined, height: grow ? "auto" : undefined, imageRendering: "pixelated" }} />;
+  return <img src={src.src} alt="" width={src.width * px} height={src.height * px} style={{ display: "block", flex: "none", maxWidth: "none", imageRendering: "pixelated" }} />;
 }
 
 /** Height of an Up Next picture on the panel, in px. They fill the window's width. */
@@ -34,18 +34,18 @@ export const PICTURE_H = solids.height * P;
 const SCENES: Record<Exclude<Glyph, "diaper">, StaticImageData> = { bedtime, bottle, nap, nurse, solids };
 const BY_DAY: Partial<typeof SCENES> = { bottle: bottleDay, nurse: nurseDay, solids: solidsDay };
 
-export function Picture({ glyph, day, ...size }: { glyph: Glyph; day: boolean; px?: number; grow?: boolean }) {
+export function Picture({ glyph, day, ...size }: { glyph: Glyph; day: boolean; px?: number }) {
   const scene = glyph === "diaper" ? "nap" : glyph;
   return <Art src={(day && BY_DAY[scene]) || SCENES[scene]} {...size} />;
 }
 
 /** The same size, for when there's no plan: his computer in his room. */
-export function RoomPicture({ mood, ...size }: { mood: "awake" | "asleep"; px?: number; grow?: boolean }) {
+export function RoomPicture({ mood, ...size }: { mood: "awake" | "asleep"; px?: number }) {
   return <Art src={mood === "asleep" ? roomAsleep : roomAwake} {...size} />;
 }
 
 /** The same size again, for My Milestones. */
-export function TrophyPicture(size: { px?: number; grow?: boolean }) {
+export function TrophyPicture(size: { px?: number }) {
   return <Art src={trophies} {...size} />;
 }
 

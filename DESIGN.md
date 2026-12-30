@@ -112,6 +112,10 @@ size, `0.8rem` for secondary labels.
 
 Everything is in sentence case, down to hints and placeholders: a capital first letter, the rest lowercase. App names (My Day, Up Next) are names, so they keep theirs. Text people typed gets its first letter capitalized when shown (`sentenceCase`).
 
+A window gets one headline in the pixel face (Chicago), for the thing it's about. Everything else in it is Body, with bold for labels. Line text up on one left edge, `0.75rem` in from the well or window content.
+
+A picture that opens a window runs edge to edge under the title bar, with an ink line below it (the window's `flush`). White wells are for lists and for what Leo says, not for framing pictures. A progress bar has a bold title above it, saying what it measures, and what's left below.
+
 Let text antialias normally — at touch-comfortable sizes on a retina screen,
 smoothed Charcoal/Geneva reads better than forced pixelation. The crispness
 budget goes to borders and bevels, not type.

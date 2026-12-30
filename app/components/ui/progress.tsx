@@ -12,7 +12,7 @@ export function Progress({ value, label }: { value: number | null; label: string
             width: `${percent ?? 100}%`,
             borderRight: percent && percent < 100 ? `1px solid ${INK}` : undefined,
             background: percent === undefined
-              ? "repeating-linear-gradient(135deg, #808080 0, #808080 8px, #eeeeee 8px, #eeeeee 16px)"
+              ? "repeating-linear-gradient(135deg, #bbbbbb 0, #bbbbbb 6px, #eeeeee 6px, #eeeeee 12px)"
               : "#808080",
           }}
         />
