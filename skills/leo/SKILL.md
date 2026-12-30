@@ -60,6 +60,23 @@ leo diaper                      # a dry change (neither pee nor poop)
 - **feeds and naps** are recorded as completed events. Add `--for <dur>` to give
   them a duration (e.g. `20m`, `1h15m`); without it they're a point in time.
 
+## Fixing mistakes
+
+Never write a script or touch the database for this.
+
+```
+leo log                              # each line has a short id
+leo edit 3f9a12c4 --to 14:47         # fix the end (--from: the start; --for: the length)
+leo edit 3f9a12c4 --at 13:30         # move the whole thing, keeping its length
+leo edit 3f9a12c4 --ml 180 --no-left # fix a feed's source or amount
+leo edit 3f9a12c4 --running          # it isn't over after all
+leo delete 3f9a12c4                  # remove it (no undo)
+```
+
+- A bare `HH:MM` means the event's own day. `edit` prints the event before and after.
+- To merge two entries, `edit` one to cover both, then `delete` the other.
+- Before deleting, be sure whose entry it is: others log from the app too.
+
 ## Routine and plan
 
 The TRMNL display shows today plus an AI plan for the rest of it, based on my

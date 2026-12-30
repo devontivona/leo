@@ -118,7 +118,7 @@ function assertValidTz(tz) {
 // Supports `--flag value`, `--flag=value`, and bare boolean `--flag`.
 // ---------------------------------------------------------------------------
 
-const VALUE_FLAGS = new Set(["ml", "tsp", "tbsp", "ago", "at", "for", "note", "limit", "tz", "item", "reaction", "file", "text"]);
+const VALUE_FLAGS = new Set(["ml", "tsp", "tbsp", "ago", "at", "for", "note", "limit", "tz", "item", "reaction", "file", "text", "from", "to"]);
 
 function parseArgs(argv) {
   const flags = {};
@@ -169,23 +169,23 @@ function parseDuration(s) {
 }
 
 /** YYYY-MM-DD for "now" in the active timezone (for bare HH:MM --at values). */
-function todayYMD() {
+function todayYMD(date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: activeTz,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).format(date);
 }
 
 /** Parse --at. Bare "HH:MM" means today at that time in the active timezone;
  *  full date-times parse in that zone; explicit ISO offsets stay absolute. */
-function parseAt(s) {
+function parseAt(s, day = todayYMD(), flag = "at") {
   const str = String(s).trim();
-  const candidate = /^\d{1,2}:\d{2}$/.test(str) ? `${todayYMD()} ${str}` : str;
+  const candidate = /^\d{1,2}:\d{2}$/.test(str) ? `${day} ${str}` : str;
   const d = new Date(candidate);
   if (Number.isNaN(d.getTime())) {
-    fail(`bad --at "${s}" — use "HH:MM", "YYYY-MM-DD HH:MM", or full ISO`);
+    fail(`bad --${flag} "${s}" — use "HH:MM", "YYYY-MM-DD HH:MM", or full ISO`);
   }
   return d;
 }
@@ -433,6 +433,114 @@ async function closeOpen(type, flags) {
   return rowToDTO(rows[0]);
 }
 
+// ---------------------------------------------------------------------------
+// Fixing mistakes. Both take an id from `leo log`; the first 8 characters do.
+// Unknown options are refused, so a typo can't quietly change the wrong thing.
+// ---------------------------------------------------------------------------
+
+const SHARED_FLAGS = ["tz", "json"];
+const EDIT_FLAGS = {
+  feed: ["at", "from", "to", "for", "running", "note", "left", "right", "bottle", "solid", "ml", "tbsp", "tsp", "no-left", "no-right", "no-bottle", "no-solid"],
+  sleep: ["at", "from", "to", "for", "running", "note"],
+  bedtime: ["at", "from", "to", "for", "running", "note"],
+  diaper: ["at", "note", "pee", "poo", "no-pee", "no-poo"],
+};
+
+function onlyFlags(flags, allowed, what) {
+  const bad = Object.keys(flags).find((k) => !allowed.includes(k) && !SHARED_FLAGS.includes(k));
+  if (bad) fail(`${what} doesn't take --${bad}`);
+}
+
+async function findEvent(id, verb) {
+  if (!id) fail(`which one? Get its id from \`leo log\`, then \`leo ${verb} <id>\``);
+  if (!/^[0-9a-f-]{6,36}$/i.test(id)) fail(`"${id}" isn't an event id — see \`leo log\``);
+  const rows = await getSql()`select * from events where id::text like ${`${id.toLowerCase()}%`} limit 2`;
+  if (!rows.length) fail(`there is no event ${id} — see \`leo log\``);
+  if (rows.length > 1) fail(`${id} matches more than one event — use more of the id`);
+  return rowToDTO(rows[0]);
+}
+
+/** "Dec 29, 1:50 PM – 2:47 PM  nap (57m)", straight from the stored row. */
+function summarize(dto) {
+  const dur = durationMin(dto);
+  const running = dto.type !== "diaper" && dto.endAt === null;
+  const end = running ? " – still running" : dur ? ` – ${clockTime(dto.endAt)}` : "";
+  return `${dayTime(dto.startAt)}${end}  ${describe(dto)}${dur ? ` (${dur}m)` : ""}${dto.note ? `  "${dto.note}"` : ""}`;
+}
+
+async function editEvent(id, flags) {
+  const was = await findEvent(id, "edit");
+  onlyFlags(flags, EDIT_FLAGS[was.type], `editing a ${describe(was).split(" ")[0]}`);
+  if (!Object.keys(flags).some((k) => !SHARED_FLAGS.includes(k))) fail("nothing to change — see `leo edit --help`");
+  const now = { ...was };
+
+  // Times. A bare HH:MM means the event's own day, not today.
+  const day = todayYMD(new Date(was.startAt));
+  if (flags.at !== undefined && flags.from !== undefined) fail("use --at (move it) or --from (change only the start), not both");
+  if ([flags.to, flags.for, flags.running].filter((v) => v !== undefined).length > 1) fail("use only one of --to, --for and --running");
+  if (flags.at !== undefined) {
+    const start = parseAt(flags.at, day);
+    if (was.endAt) now.endAt = new Date(start.getTime() + (Date.parse(was.endAt) - Date.parse(was.startAt))).toISOString();
+    now.startAt = start.toISOString();
+  }
+  if (flags.from !== undefined) now.startAt = parseAt(flags.from, day, "from").toISOString();
+  if (flags.to !== undefined) {
+    let end = parseAt(flags.to, todayYMD(new Date(now.startAt)), "to");
+    // A night's bare wake time is the next morning.
+    if (was.type === "bedtime" && /^\d{1,2}:\d{2}$/.test(String(flags.to).trim()) && end < new Date(now.startAt)) {
+      end = parseAt(flags.to, todayYMD(new Date(Date.parse(now.startAt) + 24 * 3600_000)), "to");
+    }
+    now.endAt = end.toISOString();
+  }
+  if (flags.for !== undefined) now.endAt = new Date(Date.parse(now.startAt) + parseDuration(flags.for) * 60000).toISOString();
+  if (flags.running) now.endAt = null;
+  if (now.endAt && now.endAt < now.startAt) fail("that would end before it starts — check the times");
+
+  if (flags.note !== undefined) now.note = noteOption(flags);
+  if (was.type === "feed") {
+    const on = (key, prev) => (flags[`no-${key}`] ? false : flags[key] ? true : Boolean(prev));
+    now.fedLeft = on("left", was.fedLeft);
+    now.fedRight = on("right", was.fedRight);
+    now.fedBottle = on("bottle", was.fedBottle) || flags.ml !== undefined;
+    now.fedSolid = on("solid", was.fedSolid) || tspOption(flags) !== null;
+    now.bottleMl = !now.fedBottle ? null : flags.ml !== undefined ? intOption(flags, "ml") : was.bottleMl;
+    now.solidTsp = !now.fedSolid ? null : tspOption(flags) ?? was.solidTsp;
+    if (!now.fedLeft && !now.fedRight && !now.fedBottle && !now.fedSolid) fail("a feed needs a source — to remove it, use `leo delete`");
+  }
+  if (was.type === "diaper") {
+    now.pee = flags["no-pee"] ? false : flags.pee ? true : was.pee;
+    now.poo = flags["no-poo"] ? false : flags.poo ? true : was.poo;
+  }
+
+  try {
+    const rows = await getSql()`
+      update events set
+        start_at = ${now.startAt}, end_at = ${now.endAt}, note = ${now.note},
+        fed_left = ${now.fedLeft}, fed_right = ${now.fedRight}, fed_bottle = ${now.fedBottle}, bottle_ml = ${now.bottleMl},
+        fed_solid = ${now.fedSolid}, solid_tsp = ${now.solidTsp}, pee = ${now.pee}, poo = ${now.poo}
+      where id = ${was.id} returning *
+    `;
+    if (!rows.length) fail("it was deleted before I could change it");
+    const saved = rowToDTO(rows[0]);
+    if (flags.json) ok(JSON.stringify(saved, null, 2));
+    else ok(`  was  ${summarize(was)}\n✓ now  ${summarize(saved)}`);
+  } catch (e) {
+    if (isUniqueViolation(e)) fail(`another ${was.type === "sleep" ? "nap" : was.type} is already running`);
+    throw e;
+  }
+  await nudgeDisplay();
+}
+
+async function removeEvent(id, flags) {
+  onlyFlags(flags, [], "delete");
+  const dto = await findEvent(id, "delete");
+  const rows = await getSql()`delete from events where id = ${dto.id} returning *`;
+  if (!rows.length) fail("it was already deleted");
+  if (flags.json) ok(JSON.stringify(rowToDTO(rows[0]), null, 2));
+  else ok(`✓ Deleted  ${summarize(rowToDTO(rows[0]))}`);
+  await nudgeDisplay();
+}
+
 async function createDiaper(flags, { pee, poo }) {
   const at = resolveStart(flags);
   const note = noteOption(flags);
@@ -518,7 +626,7 @@ function printLogTable(dtos) {
   for (const dto of dtos) {
     const dur = durationMin(dto);
     const tail = dur ? ` (${dur}m)` : "";
-    ok(`${dayTime(dto.startAt).padEnd(18)}  ${describe(dto)}${tail}`);
+    ok(`${dayTime(dto.startAt).padEnd(18)}  ${dto.id.slice(0, 8)}  ${describe(dto)}${tail}`);
   }
 }
 
@@ -691,8 +799,12 @@ Logging (happens "now" by default):
   food     Log a food-journal entry.    --item <name>  --liked/--disliked/--unsure  --reaction <none|mild|severe>
 
 Reading:
-  log      Show recent events.    --limit <n>  (default 20)
+  log      Show recent events and their ids.    --limit <n>  (default 20)
   status   Time since the last feed, nap, and diaper.
+
+Fixing mistakes (ids come from leo log):
+  edit <id>     Change an event: its times, amounts, or note. See leo edit --help
+  delete <id>   Remove an event, and show what it was.
 
 My routine and plan (what the TRMNL display shows):
   routine            Show the routine notes the AI plans from.
@@ -728,14 +840,41 @@ Examples:
   leo poop --wet
   leo log --json
   leo status
+  leo edit 3f9a12c4 --to 14:47
+  leo delete 3f9a12c4
   leo routine edit
   leo routine set --file routine.md
   leo plan --refresh
 
-More on one command: leo routine --help, leo plan --help, leo display --help
+More on one command: leo edit --help, leo routine --help, leo plan --help, leo display --help
+`;
+
+const EDIT_HELP = `leo edit <id> — fix something already logged. Ids come from leo log.
+
+  --from <time>      Change only the start.
+  --to <time>        Change only the end.
+  --for <dur>        Change how long it lasted, from its start.
+  --at <time>        Move the whole thing, keeping its length.
+  --running          It isn't over after all: clear the end.
+  --note <text>      Replace the note.    --note ""  removes it
+
+  Feeds:     --left  --right  --bottle  --ml <n>  --solid  --tbsp <n>
+             --no-left  --no-right  --no-bottle  --no-solid
+  Diapers:   --pee  --poo  --no-pee  --no-poo
+
+A bare HH:MM means the event's own day, not today. Options you don't pass stay
+as they were. It prints the event before and after.
+
+  leo edit 3f9a12c4 --from 13:50 --to 14:47
+  leo edit 3f9a12c4 --ml 180
+
+leo delete <id>      Remove it, and show what it was. There's no undo.
+Food-journal entries can't be edited here; use My Food Journal.
 `;
 
 const TOPICS = {
+  edit: EDIT_HELP,
+  delete: EDIT_HELP,
   routine: `leo routine — the notes the AI plans my day from (nap count, target bedtime, …)
 
   leo routine                     Show the current notes.    --json
@@ -822,6 +961,10 @@ async function main() {
       else confirmFood(dto);
       return;
     }
+    case "edit":
+      return editEvent(positional[1], flags);
+    case "delete":
+      return removeEvent(positional[1], flags);
     case "routine":
       return routineCommand(positional[1], positional[2], flags);
     case "plan":
