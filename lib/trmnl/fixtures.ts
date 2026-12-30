@@ -75,7 +75,7 @@ export const FIXTURES: Record<string, ScreenData> = {
   },
   napping: {
     ...base, now: at("14:20"), state: { kind: "napping", since: at("13:50") },
-    recent: [...midday, ev("nap", "Nap", "napping…", "13:50", null)],
+    recent: [...midday, ev("nap", "Nap", "Napping…", "13:50", null)],
     plan: [pl("feed", "Bottle", "6 oz", "15:05"), pl("nap", "Nap 3", "Short one", "16:35", "17:00"), ...evening],
     headline: "I am in a very important meeting with my eyelids.",
   },
@@ -164,7 +164,7 @@ export const FIXTURES: Record<string, ScreenData> = {
     headline: "Nap 2 is next. I will be protesting it as usual.",
   },
   "napping-no-plan": {
-    ...base, now: at("14:20"), state: { kind: "napping", since: at("13:50") }, recent: [...midday, ev("nap", "Nap", "napping…", "13:50", null)],
+    ...base, now: at("14:20"), state: { kind: "napping", since: at("13:50") }, recent: [...midday, ev("nap", "Nap", "Napping…", "13:50", null)],
     plan: [], headline: "", planStatus: "none",
   },
   "no-plan": { ...base, now: at("13:20"), state: { kind: "awake", since: at("10:40") }, recent: midday, plan: [], headline: "", planStatus: "none" },

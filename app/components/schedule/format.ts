@@ -163,13 +163,13 @@ export function rowDetail(e: EventDTO): string {
       const dur = formatDurationWords(Date.parse(e.endAt!) - Date.parse(e.startAt));
       return `${label}, ${dur}`;
     }
-    if (running) return "feeding…";
+    if (running) return "Feeding…";
     return formatDurationWords(Date.parse(e.endAt!) - Date.parse(e.startAt));
   }
   if (e.type === "bedtime") {
-    if (running) return "asleep…";
+    if (running) return "Asleep…";
     return formatDurationWords(Date.parse(e.endAt!) - Date.parse(e.startAt));
   }
   // sleep (nap)
-  return running ? "napping…" : formatDurationWords(Date.parse(e.endAt!) - Date.parse(e.startAt));
+  return running ? "Napping…" : formatDurationWords(Date.parse(e.endAt!) - Date.parse(e.startAt));
 }
