@@ -1,0 +1,28 @@
+# Everything the TRMNL X needs besides Leo itself. See trmnl/README.md.
+name: leo-trmnl
+services:
+  # Headless Chrome: Leo connects over CDP to screenshot /trmnl/screen.
+  # Published on loopback only, because CDP has no authentication.
+  chrome:
+    image: chromedp/headless-shell:stable
+    restart: unless-stopped
+    shm_size: 1gb
+    ports: ["127.0.0.1:9333:9222"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  # LaraPaper: the server the TRMNL X polls. Must be reachable on the LAN.
+  larapaper:
+    image: ghcr.io/usetrmnl/larapaper:latest
+    restart: unless-stopped
+    ports: ["4567:8080"]
+    environment:
+      APP_KEY: ${LARAPAPER_APP_KEY:?set in trmnl/.env}
+      APP_URL: ${LARAPAPER_URL:?set in trmnl/.env}
+      APP_TIMEZONE: America/Los_Angeles
+      PHP_OPCACHE_ENABLE: 1
+      DB_DATABASE: database/storage/database.sqlite
+    volumes:
+      - larapaper-db:/var/www/html/database/storage
+      - larapaper-images:/var/www/html/storage/app/public/images/generated
+volumes:
+  larapaper-db:
+  larapaper-images:

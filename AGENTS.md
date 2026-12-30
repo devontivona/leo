@@ -48,6 +48,9 @@ Photos*, not "Baby Tracker." Keep that voice playful and consistent.
   `now()` for "happening now"; convert local form input to UTC via `toISOString()`.
   (Cross-timezone viewing shows the viewer's wall clock — fine for one household.)
   Migrations are append-only `db/*.sql`, applied by `npm run db:migrate`.
+- **TRMNL display:** the e-ink screen in the house is drawn from `/trmnl/screen` and
+  pushed through LaraPaper; read `trmnl/README.md` before touching `lib/trmnl/`. It's a
+  fixed 1872×1404, 16-gray panel, so its designs use `px`, not the phone rules above.
 
 ## Scope
 

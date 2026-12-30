@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
     "janeway.local",
     "janeway.tail7f149.ts.net",
     "leo.waywardlane.com",
+    // The headless Chrome container that renders the TRMNL screen.
+    "host.docker.internal",
   ],
 
   // eo-client (+ its mDNS dep) talk to the EO frame server-side; don't bundle

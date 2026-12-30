@@ -5,6 +5,8 @@
 // No revalidateTag here — the client tree holds events in useState and refetches
 // after each mutation (revalidation wouldn't update client state).
 
+import { after } from "next/server";
+import { refreshDisplayQuietly } from "@/lib/trmnl/refresh";
 import {
   createDiaper,
   createTimedEvent,
@@ -18,6 +20,13 @@ import {
   type StartTimedInput,
 } from "@/data/events";
 
+/** Once the change is saved, redraw the TRMNL display in the background. */
+async function thenRefresh<T>(change: Promise<T>): Promise<T> {
+  const result = await change;
+  after(refreshDisplayQuietly);
+  return result;
+}
+
 export async function listEventsAction(opts?: { limit?: number }) {
   return listEvents(opts);
 }
@@ -27,21 +36,21 @@ export async function getActiveEventsAction() {
 }
 
 export async function startTimedAction(input: StartTimedInput) {
-  return startTimedEvent(input);
+  return thenRefresh(startTimedEvent(input));
 }
 
 export async function stopTimedAction(input: { id: string }) {
-  return stopTimedEvent(input);
+  return thenRefresh(stopTimedEvent(input));
 }
 
 export async function createTimedAction(input: CreateTimedInput) {
-  return createTimedEvent(input);
+  return thenRefresh(createTimedEvent(input));
 }
 
 export async function createDiaperAction(input: CreateDiaperInput) {
-  return createDiaper(input);
+  return thenRefresh(createDiaper(input));
 }
 
 export async function deleteEventAction(input: { id: string }) {
-  return deleteEvent(input);
+  return thenRefresh(deleteEvent(input));
 }

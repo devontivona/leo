@@ -10,8 +10,9 @@
 // Design: instant by default. `leo feed` logs a feed happening now; `--ago`
 // backdates it and `--for` gives it a duration. Diapers are instantaneous.
 
-import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { neon } from "@neondatabase/serverless";
@@ -117,7 +118,7 @@ function assertValidTz(tz) {
 // Supports `--flag value`, `--flag=value`, and bare boolean `--flag`.
 // ---------------------------------------------------------------------------
 
-const VALUE_FLAGS = new Set(["ml", "ago", "at", "for", "note", "limit", "tz"]);
+const VALUE_FLAGS = new Set(["ml", "tsp", "tbsp", "ago", "at", "for", "note", "limit", "tz", "item", "reaction", "file", "text"]);
 
 function parseArgs(argv) {
   const flags = {};
@@ -206,6 +207,20 @@ function intOption(flags, key) {
   return n;
 }
 
+/** --tbsp (preferred) or --tsp: an integer or decimal amount, must be > 0.
+ *  Stored as teaspoons (1 tbsp = 3 tsp); the app displays tbsp. */
+function tspOption(flags) {
+  if (flags.tbsp !== undefined) {
+    const t = Number(flags.tbsp);
+    if (!Number.isFinite(t) || t <= 0) fail("--tbsp must be a positive number (e.g. 2 or 1.5)");
+    return Math.round(t * 3 * 100) / 100;
+  }
+  if (flags.tsp === undefined) return null;
+  const n = Number(flags.tsp);
+  if (!Number.isFinite(n) || n <= 0) fail("--tsp must be a positive number (e.g. 2 or 1.5)");
+  return n;
+}
+
 function noteOption(flags) {
   if (flags.note === undefined) return null;
   const n = String(flags.note).trim();
@@ -229,6 +244,8 @@ function rowToDTO(r) {
     fedRight: r.fed_right,
     fedBottle: r.fed_bottle,
     bottleMl: r.bottle_ml,
+    fedSolid: r.fed_solid,
+    solidTsp: r.solid_tsp == null ? null : Number(r.solid_tsp),
     pee: r.pee,
     poo: r.poo,
     note: r.note,
@@ -277,6 +294,7 @@ function describe(dto) {
       dto.fedLeft && "left",
       dto.fedRight && "right",
       dto.fedBottle && (dto.bottleMl != null ? `bottle ${dto.bottleMl}ml` : "bottle"),
+      dto.fedSolid && (dto.solidTsp != null ? `solids ${Math.round((dto.solidTsp / 3) * 100) / 100}tbsp` : "solids"),
     ].filter(Boolean);
     return `feed (${src.join(", ")})`;
   }
@@ -302,13 +320,13 @@ function confirm(dto) {
 
 async function createTimed(type, flags) {
   const start = resolveStart(flags);
-  const durMin = flags.for !== undefined ? parseDuration(flags.for) : 0;
-  const end = new Date(start.getTime() + durMin * 60000);
 
   let fedLeft = null;
   let fedRight = null;
   let fedBottle = null;
   let ml = null;
+  let fedSolid = null;
+  let tsp = null;
 
   if (type === "feed") {
     fedLeft = Boolean(flags.left);
@@ -316,18 +334,27 @@ async function createTimed(type, flags) {
     fedBottle = Boolean(flags.bottle);
     ml = intOption(flags, "ml");
     if (ml != null && !fedBottle) fedBottle = true; // --ml implies a bottle
-    if (!fedLeft && !fedRight && !fedBottle) {
-      fail("a feed needs a source: pass --left, --right, and/or --bottle");
+    fedSolid = Boolean(flags.solid);
+    tsp = tspOption(flags);
+    if (tsp != null && !fedSolid) fedSolid = true; // --tsp implies solids
+    if (!fedLeft && !fedRight && !fedBottle && !fedSolid) {
+      fail("a feed needs a source: pass --left, --right, --bottle, and/or --solid");
     }
   }
+
+  // Default duration: nursing (left/right, no bottle/solid) defaults to 15
+  // min unless overridden; everything else (bottle, solid, naps, etc) is 0.
+  const isNursing = type === "feed" && (fedLeft || fedRight) && !fedBottle && !fedSolid;
+  const durMin = flags.for !== undefined ? parseDuration(flags.for) : (isNursing ? 15 : 0);
+  const end = new Date(start.getTime() + durMin * 60000);
 
   const note = noteOption(flags);
   const sql = getSql();
   const rows = await sql`
-    insert into events (type, start_at, end_at, fed_left, fed_right, fed_bottle, bottle_ml, note)
+    insert into events (type, start_at, end_at, fed_left, fed_right, fed_bottle, bottle_ml, fed_solid, solid_tsp, note)
     values (
       ${type}, ${start.toISOString()}, ${end.toISOString()},
-      ${fedLeft}, ${fedRight}, ${fedBottle}, ${ml}, ${note}
+      ${fedLeft}, ${fedRight}, ${fedBottle}, ${ml}, ${fedSolid}, ${tsp}, ${note}
     )
     returning *
   `;
@@ -390,6 +417,59 @@ async function createDiaper(flags, { pee, poo }) {
 }
 
 // ---------------------------------------------------------------------------
+// My Food Journal — a separate table (food_log), not `events` (see
+// db/0006_food_journal.sql). Its own row→DTO/describe/create, mirroring the
+// shape above but for a different record (food name + verdict + reaction).
+// ---------------------------------------------------------------------------
+
+function foodRowToDTO(r) {
+  return {
+    id: r.id,
+    loggedAt: iso(r.logged_at),
+    food: r.food,
+    liked: r.liked,
+    reaction: r.reaction,
+    note: r.note,
+  };
+}
+
+function describeFood(dto) {
+  const bits = [dto.liked];
+  if (dto.reaction !== "none") bits.push(`${dto.reaction} reaction`);
+  return `food "${dto.food}" (${bits.join(", ")})`;
+}
+
+function confirmFood(dto) {
+  ok(`✓ Logged ${describeFood(dto)} — ${clockTime(dto.loggedAt)}`);
+}
+
+const REACTIONS = new Set(["none", "mild", "severe"]);
+
+/** --item is required; liked/disliked/unsure picks the verdict (default
+ *  "unsure" if none given, matching the web form's default); --reaction
+ *  defaults to "none". */
+async function createFoodLog(flags) {
+  const item = typeof flags.item === "string" ? flags.item.trim() : "";
+  if (!item) fail("a food entry needs a name: pass --item \"banana\"");
+  const verdictFlags = [flags.liked && "liked", flags.disliked && "disliked", flags.unsure && "unsure"].filter(
+    Boolean,
+  );
+  if (verdictFlags.length > 1) fail("pick only one of --liked, --disliked, --unsure");
+  const liked = verdictFlags[0] || "unsure";
+  const reaction = flags.reaction !== undefined ? String(flags.reaction).trim().toLowerCase() : "none";
+  if (!REACTIONS.has(reaction)) fail(`--reaction must be one of: none, mild, severe`);
+  const loggedAt = resolveStart(flags);
+  const note = noteOption(flags);
+  const sql = getSql();
+  const rows = await sql`
+    insert into food_log (logged_at, food, liked, reaction, note)
+    values (${loggedAt.toISOString()}, ${item}, ${liked}, ${reaction}, ${note})
+    returning *
+  `;
+  return foodRowToDTO(rows[0]);
+}
+
+// ---------------------------------------------------------------------------
 // Read commands
 // ---------------------------------------------------------------------------
 
@@ -424,6 +504,146 @@ function printStatus(dtos) {
 }
 
 // ---------------------------------------------------------------------------
+// The TRMNL display. The CLI writes to the database directly, so after a change
+// it tells the running app to re-plan and redraw. Logging never depends on it.
+// ---------------------------------------------------------------------------
+
+function appSetting(key) {
+  if (process.env[key]) return process.env[key];
+  for (const f of [CONFIG_FILE, join(__dirname, "..", ".env.local")]) {
+    const v = readEnvVar(f, key);
+    if (v) return v;
+  }
+  return null;
+}
+
+async function callDisplay(query, timeoutMs) {
+  const token = appSetting("LEO_DISPLAY_TOKEN");
+  if (!token) throw new Error("the display isn't set up (no LEO_DISPLAY_TOKEN) — see trmnl/README.md");
+  const base = appSetting("LEO_APP_URL") || "http://127.0.0.1:3000";
+  const res = await fetch(`${base}/api/trmnl/refresh${query}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(timeoutMs),
+  }).catch((e) => {
+    throw new Error(e.name === "TimeoutError" ? "the app took too long to answer" : `can't reach Leo's app at ${base}`);
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `the app answered HTTP ${res.status}`);
+  return body;
+}
+
+/** Best effort after a change: the entry is already saved, so never fail on this. */
+async function nudgeDisplay() {
+  if (!appSetting("LEO_DISPLAY_TOKEN")) return;
+  try {
+    await callDisplay("", 3000);
+  } catch (e) {
+    process.stderr.write(`note: saved, but couldn't refresh the display (${e.message})\n`);
+  }
+}
+
+async function refreshNow(force, json) {
+  const r = await callDisplay(`?wait=1${force ? "&force=1" : ""}`, 180_000);
+  if (json) ok(JSON.stringify(r, null, 2));
+  else ok(`✓ Display ${r.pushed ? "updated" : "already up to date"}${r.planned ? ", with a new plan" : ""}`);
+  if (r.error) fail(`the AI plan failed, so the last good one is showing: ${r.error}`);
+}
+
+// ---------------------------------------------------------------------------
+// Routine — plain-text notes that steer the AI's plan. Every save is a new
+// version (routine_versions), so nothing is lost.
+// ---------------------------------------------------------------------------
+
+async function currentRoutine() {
+  const rows = await getSql()`select id, body, created_at from routine_versions order by id desc limit 1`;
+  return rows[0] ?? null;
+}
+
+async function saveRoutine(text) {
+  const body = text.trim();
+  if (!body) fail("the routine can't be empty");
+  if (body.length > 20000) fail("the routine is too long (max 20000 chars)");
+  if ((await currentRoutine())?.body === body) {
+    ok("No changes.");
+    return;
+  }
+  const rows = await getSql()`insert into routine_versions (body) values (${body}) returning id`;
+  ok(`✓ Saved my routine (version ${rows[0].id})`);
+  await nudgeDisplay();
+}
+
+async function routineCommand(sub, arg, flags) {
+  switch (sub) {
+    case undefined:
+    case "show":
+    case "list": {
+      if (arg !== undefined && !/^\d+$/.test(arg)) fail("which version? See `leo routine history`");
+      const r = arg === undefined ? await currentRoutine() : (await getSql()`select * from routine_versions where id = ${arg}`)[0];
+      if (arg !== undefined && !r) fail(`there is no routine version ${arg}`);
+      if (flags.json) ok(JSON.stringify(r && { version: Number(r.id), body: r.body, updatedAt: iso(r.created_at) }, null, 2));
+      else ok(r ? r.body : "No routine yet. Write one with `leo routine edit`.");
+      return;
+    }
+    case "set": {
+      if (flags.text !== undefined) return saveRoutine(String(flags.text));
+      if (flags.file === undefined && process.stdin.isTTY) fail("pass --text, --file <path>, or pipe the new routine in");
+      return saveRoutine(readFileSync(flags.file === undefined || flags.file === "-" ? 0 : flags.file, "utf8"));
+    }
+    case "edit": {
+      const dir = mkdtempSync(join(tmpdir(), "leo-routine-"));
+      const file = join(dir, "routine.md");
+      try {
+        writeFileSync(file, `${(await currentRoutine())?.body ?? ""}\n`);
+        const editor = process.env.VISUAL || process.env.EDITOR || "nano";
+        const r = spawnSync("/bin/sh", ["-c", `${editor} "$1"`, "leo", file], { stdio: "inherit" });
+        if (r.status !== 0) fail(`${editor} didn't exit cleanly; nothing was saved`);
+        await saveRoutine(readFileSync(file, "utf8"));
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+      return;
+    }
+    case "history": {
+      const rows = await getSql()`select id, body, created_at from routine_versions order by id desc limit 20`;
+      if (flags.json) ok(JSON.stringify(rows.map((r) => ({ version: Number(r.id), body: r.body, updatedAt: iso(r.created_at) })), null, 2));
+      else for (const r of rows) ok(`${String(r.id).padStart(4)}  ${dayTime(iso(r.created_at))}  ${r.body.split("\n")[0].slice(0, 60)}`);
+      return;
+    }
+    case "restore": {
+      if (!/^\d+$/.test(arg ?? "")) fail("which version? See `leo routine history`");
+      const rows = await getSql()`select body from routine_versions where id = ${arg}`;
+      if (!rows.length) fail(`there is no routine version ${arg}`);
+      return saveRoutine(rows[0].body);
+    }
+    default:
+      fail(`unknown: routine ${sub}. Try show, edit, set, history, or restore <version>.`);
+  }
+}
+
+async function planCommand(flags) {
+  if (flags.refresh) {
+    await refreshNow(true, false);
+  }
+  const rows = await getSql()`
+    select headline, items, model, created_at from day_plans where day = ${todayYMD()} order by id desc limit 1
+  `;
+  const p = rows[0];
+  if (flags.json) return ok(JSON.stringify(p ? { ...p, created_at: iso(p.created_at) } : null, null, 2));
+  if (!p) return ok("No plan for today yet. Make one with `leo plan --refresh`.");
+  ok(`"${p.headline}"  (planned ${humanizeAgo(iso(p.created_at))})`);
+  for (const i of p.items) {
+    const when = i.endAt ? `${clockTime(i.startAt)}–${clockTime(i.endAt)}` : clockTime(i.startAt);
+    ok(`${when.padEnd(20)}  ${i.title}${i.detail ? ` — ${i.detail}` : ""}`);
+  }
+}
+
+async function displayCommand(sub, flags) {
+  if (sub === "refresh") return refreshNow(Boolean(flags.force), Boolean(flags.json));
+  fail("try `leo display refresh`");
+}
+
+// ---------------------------------------------------------------------------
 // Help
 // ---------------------------------------------------------------------------
 
@@ -432,17 +652,26 @@ const HELP = `leo — log Leo's schedule from the terminal
 Usage: leo <command> [options]
 
 Logging (happens "now" by default):
-  feed     Log a feed.    --left  --right  --bottle  --ml <n>
+  feed     Log a feed.    --left  --right  --bottle  --ml <n>  --solid  --tbsp <n> (or --tsp)
   nap      Log a nap (daytime sleep).
   bedtime  Mark bedtime (opens an overnight sleep, no end time yet).
   wake     Close out overnight sleep with a wake time. --at/--ago = wake time.
   pee      Log a wet diaper.
   poop     Log a dirty diaper.    --wet  (also wet)
   diaper   Log a diaper.    --pee  --poo   (neither = a dry change)
+  food     Log a food-journal entry.    --item <name>  --liked/--disliked/--unsure  --reaction <none|mild|severe>
 
 Reading:
   log      Show recent events.    --limit <n>  (default 20)
   status   Time since the last feed, nap, and diaper.
+
+My routine and plan (what the TRMNL display shows):
+  routine            Show the routine notes the AI plans from.
+  routine edit       Change them in $EDITOR.
+  routine set        Replace them.    --text "..."  or  --file <path>  or  piped in
+  routine history    Earlier versions.    routine restore <version> brings one back.
+  plan               Today's proposed schedule.    --refresh  ask the AI again
+  display refresh    Redraw the display now.    --force  with a new plan
 
 Shared options:
   --ago <dur>    Backdate the event by a duration (e.g. 30m, 1h15m).
@@ -460,12 +689,51 @@ UTC — matching the My Schedule app. Set LEO_TZ in ~/.config/leo/env to change 
 Examples:
   leo feed --bottle --ml 120
   leo feed --left --for 18m
+  leo feed --solid --tbsp 2
+  leo feed --left --solid --tbsp 1.5
+  leo food --item "banana" --liked --reaction none --at "2pm" --tz Pacific/Auckland
   leo nap --ago 2h --for 50m
   leo pee
   leo poop --wet
   leo log --json
   leo status
+  leo routine edit
+  leo routine set --file routine.md
+  leo plan --refresh
+
+More on one command: leo routine --help, leo plan --help, leo display --help
 `;
+
+const TOPICS = {
+  routine: `leo routine — the notes the AI plans my day from (nap count, target bedtime, …)
+
+  leo routine                     Show the current notes.    --json
+  leo routine edit                Change them in $EDITOR.
+  leo routine set                 Replace all of them, from one of:
+      --text "..."                  the new notes
+      --file <path>                 a file
+      (piped in)                    cat routine.md | leo routine set
+  leo routine history             List earlier versions.
+  leo routine show <version>      Show an earlier version.
+  leo routine restore <version>   Bring an earlier version back.
+
+Every change is kept as a new version, and makes a new plan.
+`,
+  plan: `leo plan — my proposed schedule for the rest of today
+
+  leo plan             Show it.    --json
+  leo plan --refresh   Ask the AI for a new one, and redraw the display.
+
+Logging anything or changing the routine makes a new plan by itself.
+`,
+  display: `leo display — the TRMNL screen in the house
+
+  leo display refresh           Redraw it now. It appears at the screen's next check-in.
+  leo display refresh --force   Make a new plan first.
+
+It redraws by itself when something is logged, and every 10 minutes.
+`,
+};
 
 // ---------------------------------------------------------------------------
 // Dispatch
@@ -477,7 +745,7 @@ async function main() {
   const cmd = positional[0];
 
   if (!cmd || flags.help || flags.h || cmd === "help") {
-    ok(HELP);
+    ok(TOPICS[cmd === "help" ? positional[1] : cmd] ?? HELP);
     return;
   }
 
@@ -486,32 +754,48 @@ async function main() {
   assertValidTz(activeTz);
   process.env.TZ = activeTz; // so `new Date("<wall clock>")` parses in this zone
 
-  const emit = (dto) => (flags.json ? ok(JSON.stringify(dto, null, 2)) : confirm(dto));
+  const emit = async (dto) => {
+    if (flags.json) ok(JSON.stringify(dto, null, 2));
+    else confirm(dto);
+    await nudgeDisplay();
+  };
 
   switch (cmd) {
     case "feed":
-      emit(await createTimed("feed", flags));
+      await emit(await createTimed("feed", flags));
       return;
     case "nap":
     case "sleep":
-      emit(await createTimed("sleep", flags));
+      await emit(await createTimed("sleep", flags));
       return;
     case "bedtime":
-      emit(await startOpen("bedtime", flags));
+      await emit(await startOpen("bedtime", flags));
       return;
     case "wake":
-      emit(await closeOpen("bedtime", flags));
+      await emit(await closeOpen("bedtime", flags));
       return;
     case "pee":
-      emit(await createDiaper(flags, { pee: true, poo: false }));
+      await emit(await createDiaper(flags, { pee: true, poo: false }));
       return;
     case "poop":
     case "poo":
-      emit(await createDiaper(flags, { pee: Boolean(flags.wet), poo: true }));
+      await emit(await createDiaper(flags, { pee: Boolean(flags.wet), poo: true }));
       return;
     case "diaper":
-      emit(await createDiaper(flags, { pee: Boolean(flags.pee), poo: Boolean(flags.poo) }));
+      await emit(await createDiaper(flags, { pee: Boolean(flags.pee), poo: Boolean(flags.poo) }));
       return;
+    case "food": {
+      const dto = await createFoodLog(flags);
+      if (flags.json) ok(JSON.stringify(dto, null, 2));
+      else confirmFood(dto);
+      return;
+    }
+    case "routine":
+      return routineCommand(positional[1], positional[2], flags);
+    case "plan":
+      return planCommand(flags);
+    case "display":
+      return displayCommand(positional[1], flags);
     case "log":
     case "list": {
       const limit = intOption(flags, "limit") ?? 20;

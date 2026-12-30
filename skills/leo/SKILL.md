@@ -1,6 +1,6 @@
 ---
 name: leo
-description: Logs Leo's day — feeds (left/right/bottle), naps, and diapers (pee/poop) — and reads back his recent schedule, using the `leo` CLI. Use whenever a parent says Leo just ate, nursed, had a bottle, went down for a nap, woke up, or had a wet/dirty diaper, or asks when he last fed/napped/was changed. Events default to "now"; backdate with --ago or --at.
+description: Logs Leo's day — feeds (left/right/bottle), naps, and diapers (pee/poop) — and reads back his recent schedule, using the `leo` CLI. Use whenever a parent says Leo just ate, nursed, had a bottle, went down for a nap, woke up, or had a wet/dirty diaper, or asks when he last fed/napped/was changed. Also reads and updates his routine notes (nap count, target bedtime) and shows the AI plan for the rest of today. Events default to "now"; backdate with --ago or --at.
 metadata:
   updatedAt: "2026-06-28"
 allowed-tools: Bash(leo:*)
@@ -55,6 +55,21 @@ leo diaper                      # a dry change (neither pee nor poop)
   --pee --poo` for the explicit form, or bare `diaper` for a dry change.
 - **feeds and naps** are recorded as completed events. Add `--for <dur>` to give
   them a duration (e.g. `20m`, `1h15m`); without it they're a point in time.
+
+## Routine and plan
+
+The TRMNL display shows today plus an AI plan for the rest of it, based on my
+routine notes. Logging anything updates it automatically.
+
+```
+leo routine                     # show the notes (nap count, target bedtime, …)
+leo routine set --file new.md   # replace them (or --text "…", or pipe in)
+leo routine history             # earlier versions; `leo routine restore <n>`
+leo plan                        # today's proposed schedule (--refresh to redo it)
+```
+
+`set` replaces the whole text. To change one thing, read `leo routine` first, edit
+that text, and send all of it back.
 
 ## Reading
 
