@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { deleteFoodLogAction, listFoodLogAction } from "@/app/food-journal/actions";
 import { Button } from "../ui/button";
+import { PANE } from "../ui/well";
 import { FoodForm } from "./food-form";
 import { FoodJournalList } from "./food-journal-list";
 import type { FoodLogDTO } from "./types";
@@ -50,8 +51,8 @@ export function FoodJournalApp() {
   );
 
   return (
-    <div className="flex flex-col gap-2" style={{ width: "100%" }}>
-      <Button variant={formOpen ? "default" : "normal"} onClick={() => setFormOpen((v) => !v)}>
+    <div className={PANE}>
+      <Button className="shrink-0" variant={formOpen ? "default" : "normal"} onClick={() => setFormOpen((v) => !v)}>
         Log a food
       </Button>
 

@@ -3,7 +3,7 @@
 import type { ScreenKind } from "@/lib/trmnl/types";
 import { Bitmap, INK, P, PAPER } from "./chrome";
 
-const GLYPHS = {
+export const GLYPHS = {
   bedtime: ["....###.....", "..####......", ".####.......", ".###........", "####........", "####........", "####.......#", "#####.....##", ".#####..###.", ".##########.", "..########..", "....####...."],
   nap: ["....########", "....########", ".........##.", "........##..", ".......##...", "......##....", ".....#######", "#####.......", "...##.......", "..##........", ".##.........", "#####......."],
   bottle: [".....##.....", "....####....", "....####....", "..########..", "............", "..########..", "..########..", "..#...####..", "..########..", "..#...####..", "..########..", "...######..."],
@@ -22,8 +22,8 @@ export function glyphFor(e: { kind: ScreenKind; title: string; detail: string })
   return /solid|tbsp|breakfast|lunch|dinner|snack/.test(t) ? "solids" : "bottle";
 }
 
-/** `cells` is the tile's size in Mac pixels: 16, or 14 when rows are tight. */
-export function Tile({ glyph, planned, cells, px = P }: { glyph: Glyph; planned?: boolean; cells: 14 | 16; px?: number }) {
+/** `glyph` can also be a 12×12 picture of your own. `cells` is the tile's size in Mac pixels: 16, or 14 when rows are tight. */
+export function Tile({ glyph, planned, cells, px = P }: { glyph: Glyph | readonly string[]; planned?: boolean; cells: 14 | 16; px?: number }) {
   const last = cells - 1;
   // Dotted border: every other Mac pixel around the edge.
   const dots = Array.from({ length: cells }, (_, y) =>
@@ -32,7 +32,7 @@ export function Tile({ glyph, planned, cells, px = P }: { glyph: Glyph; planned?
   return (
     <span style={{ position: "relative", display: "block", width: cells * px, height: cells * px, flex: "none", background: planned ? PAPER : INK }}>
       {planned && <Bitmap rows={dots} px={px} style={{ position: "absolute", left: 0, top: 0 }} />}
-      <Bitmap rows={GLYPHS[glyph]} px={px} color={planned ? INK : PAPER} style={{ position: "absolute", left: inset, top: inset }} />
+      <Bitmap rows={typeof glyph === "string" ? GLYPHS[glyph] : glyph} px={px} color={planned ? INK : PAPER} style={{ position: "absolute", left: inset, top: inset }} />
     </span>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
 import { INK, PRESSED } from "./bevel";
 
 /** A recessed white-paper input well. Wraps native inputs (text/number/
@@ -18,6 +18,17 @@ export function TextInput({ className, style, ...rest }: InputHTMLAttributes<HTM
         boxShadow: PRESSED,
         ...style,
       }}
+      {...rest}
+    />
+  );
+}
+
+/** The same well, for a few lines of text. */
+export function TextArea({ className, style, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      className={`selectable block w-full resize-none bg-paper text-body ${className ?? ""}`}
+      style={{ padding: "0.35rem 0.5rem", color: INK, border: `1px solid ${INK}`, boxShadow: PRESSED, ...style }}
       {...rest}
     />
   );

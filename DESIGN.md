@@ -153,7 +153,9 @@ font-size.
 
 ## Components
 
-- **Window:** 1px ink outline, platinum body, pinstriped title bar with a close box (top-left) and zoom/collapse boxes (top-right). Draggable by the title bar.
+- **Window:** 1px ink outline, platinum body, pinstriped title bar with a close box (top-left) and zoom/collapse boxes (top-right). Draggable by the title bar or the platinum frame (both sides and the bottom, all the same width); the title bar can't go under the menu bar. Resizable by the grow box (three diagonal lines, in the frame's bottom-right corner). A window fits its content until it's resized; its body scrolls whenever the content doesn't fit, so don't fix widths inside one. When a window is controls over a list, only the white well scrolls and the controls stay put (`<Well scroll>` in a `PANE`); don't nest scrollers otherwise.
+- **List heading:** a raised platinum bar over each group in a list, like a Finder column header: bold label left, small count or hint right. It sticks to the top while its group scrolls (`ui/list-heading.tsx`).
+- **List row:** the same padding on all sides, one hairline between rows, and a 16-pixel icon tile first if there is one. A solid tile happened; a dotted one hasn't yet.
 - **Button:** platinum face, two-tone bevel, `1rem` bold label. The default button gets a 2–3px accent-blue ring. Pressed state inverts the bevel. Give genuinely tappable controls a comfortable min height so they're easy to hit on a phone.
 - **Segmented control:** a row of joined beveled buttons sharing hairline dividers. The selected segment(s) sit pressed in (inverted bevel). Single-select for either/or choices; multi-select where more than one can be on at once.
 - **Checkbox:** a small beveled platinum box that reads pressed-in when checked, with a 1px ink check mark, and a label to its right. Square, never round (rounds are for radio buttons).

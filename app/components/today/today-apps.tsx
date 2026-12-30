@@ -47,12 +47,13 @@ export function UpNextApp() {
         const hero = heroOf(data);
         const night = data.state.kind === "asleep" && data.state.since;
         const view = hero
-          ? { title: hero.item.title, eyebrow: hero.eyebrow, at: hero.at, picture: <Picture glyph={glyphFor(hero.item)} day={isDaytime(hero.item.startAt, data.timeZone)} px={1.5} /> }
+          ? { title: hero.item.title, eyebrow: hero.eyebrow, at: hero.at, picture: <Picture glyph={glyphFor(hero.item)} day={isDaytime(hero.item.startAt, data.timeZone)} px={1.5} grow /> }
           : night
-            ? { title: "Good night", eyebrow: "Asleep since", at: split(night, data.timeZone), picture: <RoomPicture mood="asleep" px={1.5} /> }
-            : { title: "No plan", eyebrow: data.recent.length ? "But while you're here" : "It's a brand new day", at: null, picture: <RoomPicture mood={moodOf(data)} px={1.5} /> };
+            ? { title: "Good night", eyebrow: "Asleep since", at: split(night, data.timeZone), picture: <RoomPicture mood="asleep" px={1.5} grow /> }
+            : { title: "No plan", eyebrow: data.recent.length ? "But while you're here" : "It's a brand new day", at: null, picture: <RoomPicture mood={moodOf(data)} px={1.5} grow /> };
         return (
-          <Well className="p-0">
+          <div className="flex flex-col gap-2">
+          <Well flush>
             {/* Trimmed to fit from the left, where the pictures are just wall. */}
             <div className="relative flex justify-end overflow-hidden" style={{ borderBottom: `1px solid ${INK}`, background: "#111" }}>
               {view.picture}
@@ -64,21 +65,14 @@ export function UpNextApp() {
               {view.at ? <BigTime at={view.at} size="4rem" /> : <span className={`${chicago.className} block leading-none`} style={{ fontSize: "4rem", marginLeft: `${-inkInset("Hello.")}em` }}>Hello.</span>}
             </div>
           </Well>
+          {/* A word from Leo. */}
+          <div className="flex items-center gap-3 p-1">
+            <LeoMac mood={moodOf(data)} px={1.5} />
+            <p className={`${chicago.className} selectable min-w-0 flex-1 leading-snug`} style={{ fontSize: "1.1rem" }}>{headlineOf(data)}</p>
+          </div>
+          </div>
         );
       }}
-    </WithToday>
-  );
-}
-
-export function MessageApp() {
-  return (
-    <WithToday>
-      {(data) => (
-        <div className="flex items-center gap-3 p-1">
-          <LeoMac mood={moodOf(data)} px={2} />
-          <p className={`${chicago.className} selectable min-w-0 flex-1 leading-snug`} style={{ fontSize: "1.1rem" }}>{headlineOf(data)}</p>
-        </div>
-      )}
     </WithToday>
   );
 }

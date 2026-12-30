@@ -16,14 +16,15 @@ import roomAsleep from "./art/room-asleep.png";
 import roomAwake from "./art/room-awake.png";
 import solids from "./art/solids.png";
 import solidsDay from "./art/solids-day.png";
+import trophies from "./art/trophies.png";
 import { P } from "./chrome";
 import type { Glyph } from "./icons";
 
-/** `px` is the size of one art pixel. The panel uses P; the web app uses 2. */
-function Art({ src, px = P }: { src: StaticImageData; px?: number }) {
+/** `px` is the size of one art pixel. `grow` stretches it when its container is wider than that. */
+function Art({ src, px = P, grow }: { src: StaticImageData; px?: number; grow?: boolean }) {
   // next/image would resample it.
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src.src} alt="" width={src.width * px} height={src.height * px} style={{ display: "block", flex: "none", maxWidth: "none", imageRendering: "pixelated" }} />;
+  return <img src={src.src} alt="" width={src.width * px} height={src.height * px} style={{ display: "block", flex: "none", maxWidth: "none", minWidth: grow ? "100%" : undefined, height: grow ? "auto" : undefined, imageRendering: "pixelated" }} />;
 }
 
 /** Height of an Up Next picture on the panel, in px. They fill the window's width. */
@@ -33,14 +34,19 @@ export const PICTURE_H = solids.height * P;
 const SCENES: Record<Exclude<Glyph, "diaper">, StaticImageData> = { bedtime, bottle, nap, nurse, solids };
 const BY_DAY: Partial<typeof SCENES> = { bottle: bottleDay, nurse: nurseDay, solids: solidsDay };
 
-export function Picture({ glyph, day, px }: { glyph: Glyph; day: boolean; px?: number }) {
+export function Picture({ glyph, day, ...size }: { glyph: Glyph; day: boolean; px?: number; grow?: boolean }) {
   const scene = glyph === "diaper" ? "nap" : glyph;
-  return <Art src={(day && BY_DAY[scene]) || SCENES[scene]} px={px} />;
+  return <Art src={(day && BY_DAY[scene]) || SCENES[scene]} {...size} />;
 }
 
 /** The same size, for when there's no plan: his computer in his room. */
-export function RoomPicture({ mood, px }: { mood: "awake" | "asleep"; px?: number }) {
-  return <Art src={mood === "asleep" ? roomAsleep : roomAwake} px={px} />;
+export function RoomPicture({ mood, ...size }: { mood: "awake" | "asleep"; px?: number; grow?: boolean }) {
+  return <Art src={mood === "asleep" ? roomAsleep : roomAwake} {...size} />;
+}
+
+/** The same size again, for My Milestones. */
+export function TrophyPicture(size: { px?: number; grow?: boolean }) {
+  return <Art src={trophies} {...size} />;
 }
 
 /** Height of LeoMac on the panel, in px. */

@@ -300,6 +300,62 @@ def nurse(day=False):
     return quiet(s, .35 if day else .7)
 
 
+def cup(s, x, base, k=1.0):
+    """A two-handled trophy with a star on it, standing at (x, base)."""
+    p = lambda dx, dy: (x + dx * k, base - dy * k)
+    for d in (-1, 1):  # handles
+        pts = [p(d * 13, 46), p(d * 22, 45), p(d * 23, 36), p(d * 18, 29), p(d * 9, 25)]
+        s.line(pts, "ink", 0, 5)
+        s.line(pts, "metal", .85 if d < 0 else .5, 3)
+    bowl = [p(-16, 52), p(16, 52), p(15, 38), p(10, 26), p(3, 20), p(3, 12), p(-3, 12), p(-3, 20), p(-10, 26), p(-15, 38)]
+    s.poly([(a + (1 if a > x else -1), b + (1 if b > base - 40 else -1)) for a, b in bowl], "ink", 0)
+    s.poly(bowl, "metal", s.tube(x - 16 * k, x + 16 * k, .3, 1.1, .3))
+    s.oval(*p(-17, 55), *p(17, 49), "ink", 0)
+    s.oval(*p(-16, 54), *p(16, 50), "metal", .45)
+    for w, y0, y1 in ((9, 13, 8), (14, 8, 0)):  # foot
+        s.rect(*p(-w - 1, y0 + 1), *p(w + 1, y1), "ink", 0)
+        s.rect(*p(-w, y0), *p(w, y1 + 1), "dark", s.tube(x - w * k, x + w * k, .3, 1.5))
+
+
+def star(s, cx, cy, r, sh=1.1, lit=False):
+    pts = [(cx + (r if i % 2 == 0 else r * .45) * math.sin(i * math.pi / 5), cy - (r if i % 2 == 0 else r * .45) * math.cos(i * math.pi / 5)) for i in range(10)]
+    s.poly([(cx + (a - cx) * (r + 2) / r, cy + (b - cy) * (r + 2) / r) for a, b in pts], "ink", 0)
+    s.poly(pts, "glow" if sh else "ink", sh, lit)
+
+
+def trophies():
+    """The shelf where he keeps his firsts."""
+    s = Scene(W, H, ambient=.42)
+    planks(s, H)
+    s.glow(206, 34, 46, 1.0, 44)
+    s.glow(206, 74, 90, .5, 14)
+    for x in (24, 256):  # brackets
+        s.poly([(x - 3, 80), (x + 3, 80), (x + 3, 91), (x - 3, 91)], "ink", 0)
+    s.rect(0, 75, W, 81, "wood", 1)
+    s.grain(0, 76, W - 1, 80, .18)
+    s.line([(0, 74), (W, 74)], "ink", 0)
+    s.line([(0, 75), (W, 75)], "wood", 1.4)
+    s.line([(0, 82), (W, 82)], "ink", 0)
+    for i, (x, c) in enumerate(((22, "L"), (39, "E"), (56, "O"))):
+        block(s, x, 58, c)
+    bear(s, 92, 73, .5, 1.3)
+    # a medal, pinned to the wall
+    for x, y in ((258, 22),):
+        s.poly([(x - 6, y), (x + 6, y), (x + 2, y + 18), (x - 2, y + 18)], "ink", 0)
+        s.poly([(x - 5, y), (x - 1, y), (x + 1, y + 16), (x - 1, y + 16)], "cloth", .7)
+        s.poly([(x + 1, y), (x + 5, y), (x + 1, y + 16)], "cloth", .35)
+        s.oval(x - 9, y + 14, x + 9, y + 32, "ink", 0)
+        s.ball(x - 8, y + 15, x + 8, y + 31, "metal", .4, 1.05)
+        star(s, x, y + 23.5, 5, .9)
+    cup(s, 206, 73, 1.05)
+    star(s, 206, 37, 7, 0)
+    cup(s, 168, 73, .42)
+    cup(s, 242, 73, .5)
+    for x, y in ((186, 14), (229, 24), (222, 9)):  # twinkles
+        s.stamp(x, y, "..8..\n..f..\n8fff8\n..f..\n..8..")
+    return quiet(s, .75)
+
+
 def crib(s, x0, y0, x1, y1, sh=.9):
     """Front rail of a cot, with the mattress behind it."""
     for x in range(x0 + 7, x1 - 3, 7):
@@ -588,7 +644,7 @@ def morning():
     return s.render()
 
 
-ART = {"solids-day": lambda: solids(True), "bottle-day": lambda: bottle(True), "nurse-day": lambda: nurse(True), "solids": solids, "bottle": bottle, "nurse": nurse, "nap": nap, "bedtime": bedtime, "mac-awake": lambda: mac(False),
+ART = {"trophies": trophies, "solids-day": lambda: solids(True), "bottle-day": lambda: bottle(True), "nurse-day": lambda: nurse(True), "solids": solids, "bottle": bottle, "nurse": nurse, "nap": nap, "bedtime": bedtime, "mac-awake": lambda: mac(False),
        "mac-asleep": lambda: mac(True), "room-awake": lambda: room(False), "room-asleep": lambda: room(True), "night": night, "morning": morning}
 
 if __name__ == "__main__":

@@ -7,8 +7,9 @@ import { postToNative } from "@/lib/webview";
 import { BIRTH } from "../age-clock";
 import { refreshToday, useToday } from "../today/today-store";
 import { split, tally } from "../trmnl/platinum/model";
+import { Arrow } from "../ui/arrow";
 import { Button } from "../ui/button";
-import { Well } from "../ui/well";
+import { PANE, Well } from "../ui/well";
 import { BedtimeForm } from "./bedtime-form";
 import { DayRow } from "./day-row";
 import { DiaperForm } from "./diaper-form";
@@ -30,14 +31,6 @@ function daysBack(iso: string): number {
   const d = new Date(iso);
   const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   return Math.max(0, Math.round((midnight(0).getTime() - start.getTime()) / 86_400_000));
-}
-
-function Arrow({ dir }: { dir: "left" | "right" }) {
-  return (
-    <svg viewBox="0 0 10 10" aria-hidden style={{ width: "0.7rem", height: "0.7rem" }}>
-      <path d={dir === "left" ? "M8 0 L2 5 L8 10z" : "M2 0 L8 5 L2 10z"} fill="currentColor" />
-    </svg>
-  );
 }
 
 /**
@@ -82,6 +75,7 @@ export function MyDayApp() {
   // Tell the native shell (if any) about the running feed so it can drive the
   // background chime + Live Activity. No-op in a normal browser.
   const feed = active.find((e) => e.type === "feed" && e.endAt === null) ?? null;
+  const napping = active.some((e) => e.type === "sleep");
   const feedRunning = feed !== null;
   const feedStartAt = feed?.startAt ?? null;
   useEffect(() => {
@@ -89,25 +83,21 @@ export function MyDayApp() {
   }, [feedRunning, feedStartAt]);
 
   // Open today at "now", with the plan in view; what happened earlier is a scroll up.
-  const root = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const plan = useRef<HTMLDivElement>(null);
   const placed = useRef(false);
   const ready = isToday && events !== null && today.data !== null;
   useEffect(() => {
-    const scroller = root.current?.parentElement;
+    const scroller = list.current;
     if (!ready || placed.current || !scroller || !plan.current) return;
     placed.current = true;
     const box = scroller.getBoundingClientRect();
     scroller.scrollTop += plan.current.getBoundingClientRect().top - box.top - box.height * 0.55;
   }, [ready]);
 
-  const toTop = () => root.current?.parentElement?.scrollTo({ top: 0 });
+  const toTop = () => list.current?.scrollTo({ top: 0 });
   const go = (to: number) => {
     setBack(to);
-    toTop();
-  };
-  const openForm = (kind: FormKind) => {
-    setForm(kind);
     toTop();
   };
 
@@ -145,13 +135,14 @@ export function MyDayApp() {
   const cancel = () => setForm("none");
 
   return (
-    <div ref={root} className="flex flex-col gap-2">
-      {/* Stays put while the day scrolls under it. The margins cover the window's padding. */}
-      <div className="sticky -top-2 z-10 -mx-2 -mb-1 -mt-2 flex flex-col gap-2 bg-platinum p-2 pb-1">
+    <div className={PANE}>
+      {/* Stays put; only the day itself scrolls. */}
+      <div className="flex shrink-0 flex-col gap-2">
         {active.map((ev) => (
           <RunningTimerBanner key={ev.id} event={ev} onStop={() => void run(() => stopTimedAction({ id: ev.id }))} />
         ))}
-        <QuickAddBar open={form} onOpen={openForm} />
+        {/* While he naps, the only thing to log is that it's over. */}
+        {(!napping || form !== "none") && <QuickAddBar open={form} onOpen={setForm} />}
         <div className="flex items-center gap-2">
           <Button aria-label="Earlier day" disabled={midnight(back).getTime() <= BIRTH} onClick={() => go(back + 1)}><Arrow dir="left" /></Button>
           <div className="min-w-0 flex-1 text-center leading-tight">
@@ -171,7 +162,7 @@ export function MyDayApp() {
       {form === "diaper" && <DiaperForm onSubmit={log} onCancel={cancel} />}
 
       {(isToday || rows.length > 0) && (
-        <Well>
+        <Well scroll scroller={list}>
           <ul>
             {rows.map(({ event, item }, i) => {
               const ended = (item.kind === "nap" || item.kind === "bedtime") && item.endAt;
@@ -181,7 +172,7 @@ export function MyDayApp() {
           </ul>
           {isToday && (
             <>
-              <div ref={plan} className="flex items-baseline justify-between bg-ink px-3.5 py-1.5 font-bold text-paper">
+              <div ref={plan} className="flex items-baseline justify-between bg-ink px-1.5 py-1.5 font-bold text-paper">
                 <span>The plan, probably</span>
                 {(today.thinking || today.data?.planStatus === "stale") && (
                   <span className="text-small font-normal">{today.thinking ? "thinking…" : "from earlier"}</span>
@@ -190,7 +181,7 @@ export function MyDayApp() {
               {planned.length > 0 ? (
                 <ul>{planned.map((p, i) => <DayRow key={p.id} item={p} detail={p.detail} planned first={i === 0} tz={tz} />)}</ul>
               ) : (
-                <p className="px-3.5 py-3 text-small">
+                <p className="px-1.5 py-3 text-small">
                   {!today.data ? "Starting up…" : today.data.state.kind === "asleep" ? "Sleep. Then more sleep, if you're lucky." : "Nothing yet. I like to keep my options open."}
                 </p>
               )}

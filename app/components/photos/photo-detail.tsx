@@ -1,71 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { Arrow } from "../ui/arrow";
 import { Button } from "../ui/button";
-import { INK, PRESSED } from "../ui/bevel";
-import type { PhotoDTO } from "./types";
+import { Well } from "../ui/well";
+import { photoUrl, type PhotoDTO } from "./types";
 
-function formatWhen(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-/** A single photo, full view, with the publish + delete actions. */
-export function PhotoDetail({
-  photo,
-  onPublish,
-  onDelete,
-  onClose,
-}: {
+/** One picture, with arrows to page through the rest. */
+export function PhotoDetail({ photo, position, online, busy, onNewer, onOlder, onShow, onRemove, onClose }: {
   photo: PhotoDTO;
-  onPublish: () => void;
-  onDelete: () => void;
+  position: string;
+  online: boolean;
+  busy: boolean;
+  onNewer?: () => void;
+  onOlder?: () => void;
+  onShow: () => void;
+  onRemove: () => void;
   onClose: () => void;
 }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
-
+  const added = new Date(photo.addedAt).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
   return (
-    <div className="flex flex-col gap-2" style={{ width: "16rem", maxWidth: "100%" }}>
-      <div className="flex items-center justify-between gap-2">
-        <button type="button" onClick={onClose} className="text-small text-platinumDark" style={{ touchAction: "manipulation" }}>
-          ‹ All Photos
-        </button>
-        <span className="text-small text-platinumDark">{formatWhen(photo.createdAt)}</span>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <Button aria-label="Newer picture" disabled={!onNewer} onClick={onNewer}><Arrow dir="left" /></Button>
+        <div className="min-w-0 flex-1 text-center leading-tight">
+          <p className="font-bold">{position}</p>
+          <p className="text-small">On my frame since {added}</p>
+        </div>
+        <Button aria-label="Older picture" disabled={!onOlder} onClick={onOlder}><Arrow dir="right" /></Button>
       </div>
 
-      <div style={{ border: `1px solid ${INK}`, boxShadow: PRESSED, background: "#000000" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/api/photos/${photo.id}/raw`}
-          alt={photo.caption ?? photo.filename}
-          style={{ display: "block", width: "100%", maxHeight: "60vh", objectFit: "contain" }}
-        />
-      </div>
-
-      {photo.caption && <p className="text-body">{photo.caption}</p>}
-
-      {photo.publishedAt && (
-        <p className="text-small text-platinumDark">
-          On {photo.lastFrame ?? "the frame"} · sent {formatWhen(photo.publishedAt)}
-        </p>
-      )}
+      <Well flush>
+        {/* Black until it loads, and beside it when the window is wide. */}
+        <div className="bg-ink" style={{ height: "min(58vh, 34rem)" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img key={photo.id} src={photoUrl(photo.id, "full")} alt="" draggable={false} className="block h-full w-full object-contain" />
+        </div>
+      </Well>
 
       <div className="flex gap-2">
-        <Button variant="default" onClick={onPublish}>
-          Publish to Frame
-        </Button>
-        {confirmDelete ? (
-          <Button onClick={onDelete} style={{ color: "#a00000" }}>
-            Really delete?
-          </Button>
-        ) : (
-          <Button onClick={() => setConfirmDelete(true)}>Delete</Button>
-        )}
+        <Button className="flex-1" onClick={onClose}>Back</Button>
+        <Button className="flex-1" disabled={!online || busy} onClick={onShow}>Show now</Button>
+        <Button disabled={!online || busy} onClick={onRemove}>Delete</Button>
       </div>
     </div>
   );

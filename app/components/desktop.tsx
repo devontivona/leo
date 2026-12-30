@@ -5,7 +5,6 @@ import type { StaticImageData } from "next/image";
 import { AgeClock } from "./age-clock";
 import { AppleLogo } from "./apple-logo";
 import foodIcon from "./icons/food.png";
-import messagesIcon from "./icons/messages.png";
 import milestonesIcon from "./icons/milestones.png";
 import myDayIcon from "./icons/my-day.png";
 import photosIcon from "./icons/photos.png";
@@ -14,21 +13,20 @@ import { Window } from "./window";
 import { MyDayApp } from "./schedule/my-day-app";
 import { PhotosApp } from "./photos/photos-app";
 import { FoodJournalApp } from "./food-journal/food-journal-app";
-import { MilestonesApp } from "./placeholder-apps";
-import { AboutBabyApp, MessageApp, UpNextApp } from "./today/today-apps";
+import { MilestonesApp } from "./milestones/milestones-app";
+import { AboutBabyApp, UpNextApp } from "./today/today-apps";
 import { Menu } from "./ui/menu";
 
-type AppId = "upNext" | "myDay" | "message" | "aboutBaby" | "photos" | "foodJournal" | "milestones";
+type AppId = "upNext" | "myDay" | "aboutBaby" | "photos" | "foodJournal" | "milestones";
 
-// `title` is the window's, when it differs from the icon's name. An app without an
+// An app without an
 // icon opens from the Apple menu instead of the desktop.
-const APPS: { id: AppId; name: string; title?: string; icon?: StaticImageData }[] = [
+const APPS: { id: AppId; name: string; icon?: StaticImageData }[] = [
   { id: "upNext", name: "Up Next", icon: upNextIcon },
   { id: "myDay", name: "My Day", icon: myDayIcon },
   { id: "photos", name: "My Photos", icon: photosIcon },
   { id: "foodJournal", name: "My Food Blog", icon: foodIcon },
   { id: "milestones", name: "My Milestones", icon: milestonesIcon },
-  { id: "message", name: "My Messages", title: "A Message From Leo", icon: messagesIcon },
   { id: "aboutBaby", name: "About This Baby" },
 ];
 
@@ -37,7 +35,6 @@ const INITIAL_POS: Record<AppId, { x: number; y: number }> = {
   // These start at the left edge so they fit a phone without being dragged.
   upNext: { x: 8, y: 8 },
   myDay: { x: 8, y: 44 },
-  message: { x: 8, y: 116 },
   aboutBaby: { x: 8, y: 80 },
   photos: { x: 44, y: 52 },
   foodJournal: { x: 60, y: 24 },
@@ -47,7 +44,6 @@ const INITIAL_POS: Record<AppId, { x: number; y: number }> = {
 const APP_BODY: Record<AppId, () => React.ReactNode> = {
   upNext: UpNextApp,
   myDay: MyDayApp,
-  message: MessageApp,
   aboutBaby: AboutBabyApp,
   photos: PhotosApp,
   foodJournal: FoodJournalApp,
@@ -121,8 +117,10 @@ export function Desktop() {
           return (
             <Window
               key={id}
-              title={app.title ?? app.name}
+              title={app.name}
               initialPosition={INITIAL_POS[id]}
+              // Its pinned header needs room for the list below it.
+              minHeight={id === "myDay" ? 18 : undefined}
               active={id === front}
               zIndex={10 + i}
               onFocus={() => setOpen((cur) => bringToFront(cur, id))}

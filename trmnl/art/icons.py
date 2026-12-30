@@ -203,35 +203,7 @@ def milestones():
     return s.render()
 
 
-def messages():
-    """Leo has something to say."""
-    s = Icon()
-    s.oval(1, 1, 46, 37, "paper", 1)
-    s.poly([(8, 28), (5, 45), (22, 35)], "paper", 1)
-    s.sh = np.where(s.mat >= 0, s.shade(1, 1, 46, 40, .55, 1.4), 0)
-    s.outline()
-    for x in (9, 32):  # ears
-        s.oval(x - 1, 16, x + 6, 25, "ink")
-        s.ball(x, 17, x + 5, 24, "skin", .15, .85)
-    s.oval(11, 7, 36, 32, "ink")
-    s.ball(12, 8, 35, 31, "skin", .3, 1.15)
-    head = s.mask("ellipse", (12, 8, 35, 31))
-    fringe = [16, 15, 14, 13, 12, 12, 11, 12, 13, 12, 11, 12, 13, 12, 12, 13, 14, 13, 14, 15, 16, 18, 19, 21]
-    for i, low in enumerate(fringe):
-        for y in range(7, low):
-            if head[y, 12 + i]:
-                s.dot(12 + i, y, "h")
-    s.stamp(17, 9, ".oo\noo.")  # a shine in the hair
-    s.stamp(21, 3, "..kkk.\n.k...k\n.k.k.k\n..k..k\n....k.")
-    for x in (17, 27):
-        s.stamp(x, 18, ".kk.\nkwkk\nkkkk\n.kk.")
-    s.stamp(14, 23, "pppp\n.pp."); s.stamp(30, 23, "pppp\n.pp.")
-    s.stamp(23, 22, "oo")
-    s.stamp(19, 25, "k........k\n.k......k.\n..kkkkkk..")
-    return s.render()
-
-
-ICONS = {"up-next": up_next, "my-day": my_day, "photos": photos, "food": food, "milestones": milestones, "messages": messages}
+ICONS = {"up-next": up_next, "my-day": my_day, "photos": photos, "food": food, "milestones": milestones}
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)

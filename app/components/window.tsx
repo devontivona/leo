@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { HIGHLIGHT, INK, PLATINUM, PRESSED, RAISED } from "./ui/bevel";
 
 type Pos = { x: number; y: number };
+type Size = { w: number; h: number };
 
 export interface WindowProps {
   title: string;
@@ -13,9 +14,10 @@ export interface WindowProps {
   zIndex?: number;
   onFocus?: () => void;
   onClose?: () => void;
-  /** Floating (non-maximized) width, as a CSS length. Defaults to the
-   *  original phone-friendly "22rem". */
-  width?: string;
+  /** Floating (non-maximized) width, in rem. */
+  width?: number;
+  /** Smallest height the grow box allows, in rem. */
+  minHeight?: number;
   children: ReactNode;
 }
 
@@ -26,12 +28,20 @@ export function Window({
   zIndex,
   onFocus,
   onClose,
-  width = "22rem",
+  width = 22,
+  minHeight = 8,
   children,
 }: WindowProps) {
-  const [pos, setPos] = useState(initialPosition);
+  // Open all the way on screen, even on a phone.
+  const [pos, setPos] = useState(() => {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return { x: Math.max(8, Math.min(initialPosition.x, window.innerWidth - width * rem - 8)), y: initialPosition.y };
+  });
+  const [size, setSize] = useState<Size | null>(null); // null = fit the content
   const [collapsed, setCollapsed] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const grow = useRef<{ sx: number; sy: number; w: number; h: number; rem: number } | null>(null);
   // Drag origin, tracked in a ref so moves don't re-render until we setPos.
   const drag = useRef<{ sx: number; sy: number; ox: number; oy: number } | null>(null);
   // This pointer-down: its start, and whether it has moved past the tap slop.
@@ -43,12 +53,31 @@ export function Window({
   const DBL_MS = 350; // max gap between taps
   const DBL_DIST = 28; // px the two taps must stay within
 
+  function startDrag(e: PointerEvent<HTMLDivElement>) {
+    drag.current = { sx: e.clientX, sy: e.clientY, ox: pos.x, oy: pos.y };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function moveDrag(e: PointerEvent<HTMLDivElement>) {
+    const field = root.current?.parentElement;
+    if (!drag.current || !field) return;
+    const { sx, sy, ox, oy } = drag.current;
+    // The title bar can't go under the menu bar, and a bit of the window always shows.
+    const keep = 48;
+    const between = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(n, hi));
+    setPos({
+      x: between(ox + e.clientX - sx, keep - root.current!.offsetWidth, field.clientWidth - keep),
+      y: between(oy + e.clientY - sy, 0, field.clientHeight - keep),
+    });
+  }
+  function endDrag() {
+    drag.current = null; // the browser releases the pointer by itself
+  }
+
   function onTitleDown(e: PointerEvent<HTMLDivElement>) {
     onFocus?.();
     down.current = { t: e.timeStamp, x: e.clientX, y: e.clientY, moved: false };
     if (zoomed) return; // a maximized window isn't draggable, but still taps
-    drag.current = { sx: e.clientX, sy: e.clientY, ox: pos.x, oy: pos.y };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    startDrag(e);
   }
   function onTitleMove(e: PointerEvent<HTMLDivElement>) {
     if (down.current && !down.current.moved) {
@@ -56,15 +85,10 @@ export function Window({
         down.current.moved = true;
       }
     }
-    if (!drag.current) return;
-    const { sx, sy, ox, oy } = drag.current;
-    setPos({ x: ox + (e.clientX - sx), y: oy + (e.clientY - sy) });
+    moveDrag(e);
   }
   function onTitleUp(e: PointerEvent<HTMLDivElement>) {
-    drag.current = null;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
+    endDrag();
     // A press that moved was a drag, not a tap — reset the double-tap tracker.
     const d = down.current;
     down.current = null;
@@ -86,8 +110,30 @@ export function Window({
     }
   }
 
+  function onGrowDown(e: PointerEvent<HTMLDivElement>) {
+    const box = root.current!.getBoundingClientRect();
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    grow.current = { sx: e.clientX, sy: e.clientY, w: box.width, h: box.height, rem };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function onGrowMove(e: PointerEvent<HTMLDivElement>) {
+    const g = grow.current;
+    const field = root.current?.parentElement;
+    if (!g || !field) return;
+    // Stay on the desktop: a grow box dragged off the edge couldn't be dragged back.
+    const fit = (want: number, min: number, room: number) => Math.max(min, Math.min(want, room));
+    setSize({
+      w: fit(g.w + e.clientX - g.sx, 14 * g.rem, field.clientWidth - pos.x - 4),
+      h: fit(g.h + e.clientY - g.sy, minHeight * g.rem, field.clientHeight - pos.y - 4),
+    });
+  }
+  function onGrowUp() {
+    grow.current = null;
+  }
+
   return (
     <div
+      ref={root}
       role="dialog"
       aria-label={title}
       onPointerDown={() => onFocus?.()}
@@ -97,8 +143,8 @@ export function Window({
         // with a phone-friendly natural width.
         left: zoomed ? 0 : pos.x,        top: zoomed ? 0 : pos.y,
         zIndex,
-        width: zoomed ? "100%" : `min(${width}, calc(100vw - 1rem))`,
-        height: zoomed && !collapsed ? "100%" : undefined,
+        width: zoomed ? "100%" : size ? size.w : `min(${width}rem, calc(100vw - 1rem))`,
+        height: collapsed ? undefined : zoomed ? "100%" : size?.h,
         maxWidth: zoomed ? undefined : "calc(100vw - 1rem)",
         // Floating windows are content-sized but must never run past the bottom of
         // the desktop (which clips overflow); cap to the space below the title and
@@ -107,6 +153,7 @@ export function Window({
         border: `1px solid ${INK}`,
         background: PLATINUM,
         boxShadow: RAISED,
+        padding: 1, // or the title bar would cover the bevel
       }}
     >
       {/* Title bar — pinstriped when active, draggable by its whole width. */}
@@ -114,7 +161,8 @@ export function Window({
         onPointerDown={onTitleDown}
         onPointerMove={onTitleMove}
         onPointerUp={onTitleUp}
-        className="flex cursor-default select-none items-center gap-2 px-1"
+        onPointerCancel={onTitleUp}
+        className="flex cursor-default select-none items-center"
         style={{
           borderBottom: `1px solid ${INK}`,
           touchAction: "none",
@@ -124,33 +172,77 @@ export function Window({
         }}
       >
         <TitleBox kind="close" active={active} onClick={() => onClose?.()} />
-        {/* The title plaque takes the full bar height (its py defines the bar's
-            height) so the pinstripes stop cleanly at its edges instead of
-            running above and below the text — as on real Platinum. */}
+        {/* The title plaque takes the full bar height so the pinstripes stop cleanly
+            at its edges instead of running above and below the text — as on real
+            Platinum. */}
         <span
-          className="mx-auto px-2 py-1.5 text-title font-bold leading-none"
+          className="mx-auto flex min-w-0 items-center self-stretch px-2 text-title font-bold leading-none"
           style={{ background: PLATINUM, color: active ? INK : "#999999" }}
         >
-          {title}
+          <span className="truncate py-0.5">{title}</span>
         </span>
         <TitleBox kind="collapse" active={active} onClick={() => setCollapsed((c) => !c)} />
         <TitleBox kind="zoom" active={active} onClick={() => setZoomed((z) => !z)} />
       </div>
+
+      {/* The frame: grab a side or the bottom to move the window, as in OS 9. Each strip
+          reaches past the edge, so a finger can find it. */}
+      {!zoomed &&
+        FRAME.map((edge) => (
+          <div
+            key={edge.side}
+            aria-hidden
+            data-frame={edge.side}
+            onPointerDown={startDrag}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            className="absolute"
+            style={{ ...edge.style, touchAction: "none" }}
+          />
+        ))}
 
       {/* Body — hidden when collapsed (window-shade roll-up). Fills the window
           (capped by maxHeight above) and scrolls when the content overflows, in
           both floating and maximized modes. min-h-0 lets the flex child shrink. */}
       {!collapsed && (
         <div
-          className="min-h-0 flex-1 overflow-auto p-2"
+          className="mx-1 mb-1 flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain px-1 pb-1 pt-2"
           style={{ background: PLATINUM }}
         >
           {children}
         </div>
       )}
+
+      {/* The grow box, in the corner of the frame. The touch area is bigger than the drawing. */}
+      {!collapsed && !zoomed && (
+        <div
+          aria-hidden
+          data-grow=""
+          onPointerDown={onGrowDown}
+          onPointerMove={onGrowMove}
+          onPointerUp={onGrowUp}
+          onPointerCancel={onGrowUp}
+          className="absolute"
+          style={{ right: "-0.8rem", bottom: "-0.8rem", width: "1.7rem", height: "1.7rem", zIndex: 11, touchAction: "none", cursor: "nwse-resize" }}
+        >
+          <svg viewBox="0 0 9 9" className="absolute" style={{ right: "calc(0.8rem + 1px)", bottom: "calc(0.8rem + 1px)", width: "0.5rem", height: "0.5rem" }}>
+            <path d="M0 9L9 0M3 9L9 3M6 9L9 6" stroke={HIGHLIGHT} strokeWidth="1" transform="translate(-1 -1)" />
+            <path d="M0 9L9 0M3 9L9 3M6 9L9 6" stroke={active ? "#555555" : "#999999"} strokeWidth="1" />
+          </svg>
+        </div>
+      )}
     </div>
   );
 }
+
+const BOX_GAP = "round(0.25rem, 1px)"; // whole pixels, so the gaps really are equal
+const REACH = "0.6rem"; // how far a frame strip sticks out past the window
+const FRAME: { side: string; style: CSSProperties }[] = [
+  { side: "left", style: { left: `-${REACH}`, top: 0, bottom: 0, width: `calc(${REACH} + 0.25rem)` } },
+  { side: "right", style: { right: `-${REACH}`, top: 0, bottom: 0, width: `calc(${REACH} + 0.25rem)` } },
+  { side: "bottom", style: { left: `-${REACH}`, right: `-${REACH}`, bottom: `-${REACH}`, height: `calc(${REACH} + 0.5rem)` } },
+];
 
 function TitleBox({
   kind,
@@ -181,8 +273,11 @@ function TitleBox({
       }}
       className="relative grid shrink-0 place-items-center"
       style={{
-        width: "1.4rem",
-        height: "1.4rem",
+        width: "round(1.4rem, 1px)",
+        height: "round(1.4rem, 1px)",
+        // The same gap to every line around it, and between two boxes. The window's
+        // 1px bevel is already part of the gap at the top and the outer sides.
+        margin: `calc(${BOX_GAP} - 1px) ${kind === "collapse" ? BOX_GAP : kind === "zoom" ? `calc(${BOX_GAP} - 1px)` : "0px"} ${BOX_GAP} ${kind === "close" ? `calc(${BOX_GAP} - 1px)` : "0px"}`,
         border: `1px solid ${active ? INK : "#999999"}`,
         background: PLATINUM,
         touchAction: "none",

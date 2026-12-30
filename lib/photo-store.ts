@@ -1,67 +1,50 @@
 import "server-only";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-// On-disk store for photo bytes. Neon holds the metadata (see data/photos.ts);
-// the actual files live here on the host. Self-hosted on the LAN, so the local
-// filesystem is the simplest durable store — no cloud keys, works offline.
+// Copies of the frame's pictures, so My Photos opens fast and still works when the frame
+// is off. A picture's id is the SHA-256 of its bytes, so a copy can never go stale.
 //
-// Layout: <root>/<id>/original.<ext>   the upload, as-is
-//         <root>/<id>/framed.jpg       the 1080×1920 crop sent to the EO frame
+// Layout: <root>/frame/<id>.full.jpg    as stored on the frame
+//         <root>/frame/<id>.thumb.jpg   small, for the gallery
+//         <root>/frame/<name>.json      what the frame last said
 //
 // Configure the root with PHOTOS_DIR; defaults to .photo-data in the project
-// (gitignored). This module is fs-only — it never touches the database.
+// (gitignored).
 
-export type Variant = "raw" | "framed";
+export type Variant = "full" | "thumb";
 
-function root(): string {
-  return process.env.PHOTOS_DIR || path.join(process.cwd(), ".photo-data");
+const dir = () => path.join(process.env.PHOTOS_DIR || path.join(process.cwd(), ".photo-data"), "frame");
+const fileFor = (id: string, variant: Variant) => path.join(dir(), `${id}.${variant}.jpg`);
+
+/** Write to the side, then rename, so nobody reads half a file. */
+async function write(file: string, data: Buffer | string): Promise<void> {
+  await mkdir(dir(), { recursive: true });
+  const tmp = `${file}.${crypto.randomUUID()}.tmp`;
+  await writeFile(tmp, data);
+  await rename(tmp, file);
 }
 
-function dirFor(id: string): string {
-  return path.join(root(), id);
+export async function readPicture(id: string, variant: Variant): Promise<Buffer | null> {
+  return readFile(fileFor(id, variant)).catch(() => null);
 }
 
-/** original.<ext> for "raw"; framed.jpg for "framed". */
-function fileFor(id: string, variant: Variant, ext = "jpg"): string {
-  const name = variant === "framed" ? "framed.jpg" : `original.${ext}`;
-  return path.join(dirFor(id), name);
+export function savePicture(id: string, variant: Variant, bytes: Buffer): Promise<void> {
+  return write(fileFor(id, variant), bytes);
 }
 
-// We store the original's extension nowhere on disk, so "raw" reads need to find
-// whatever original.* exists. Keep it simple: the DB row carries the mime type,
-// and the serving route derives the extension from it (see extForMime).
-
-const MIME_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/gif": "gif",
-  "image/webp": "webp",
-  "image/heic": "heic",
-  "image/heif": "heif",
-  "image/bmp": "bmp",
-};
-
-export function extForMime(mime: string): string {
-  return MIME_EXT[mime] ?? "bin";
+export async function dropPicture(id: string): Promise<void> {
+  await Promise.all([rm(fileFor(id, "full"), { force: true }), rm(fileFor(id, "thumb"), { force: true })]);
 }
 
-export async function saveOriginal(id: string, bytes: Buffer, mime: string): Promise<void> {
-  await mkdir(dirFor(id), { recursive: true });
-  await writeFile(fileFor(id, "raw", extForMime(mime)), bytes);
+export async function readJSON<T>(name: string): Promise<T | null> {
+  try {
+    return JSON.parse(await readFile(path.join(dir(), `${name}.json`), "utf8")) as T;
+  } catch {
+    return null;
+  }
 }
 
-export async function saveFramed(id: string, bytes: Buffer): Promise<void> {
-  await mkdir(dirFor(id), { recursive: true });
-  await writeFile(fileFor(id, "framed"), bytes);
-}
-
-/** Read a variant's bytes. `mime` is only needed for "raw" (to find the ext). */
-export async function readVariant(id: string, variant: Variant, mime = "image/jpeg"): Promise<Buffer> {
-  return readFile(fileFor(id, variant, extForMime(mime)));
-}
-
-/** Remove every file for a photo (the whole <id>/ directory). */
-export async function removePhoto(id: string): Promise<void> {
-  await rm(dirFor(id), { recursive: true, force: true });
+export function writeJSON(name: string, value: unknown): Promise<void> {
+  return write(path.join(dir(), `${name}.json`), JSON.stringify(value));
 }

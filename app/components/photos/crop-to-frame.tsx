@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Button } from "../ui/button";
-import { INK, PLATINUM, PRESSED, RAISED } from "../ui/bevel";
-import type { FrameCrop, FrameDTO, PhotoDTO } from "./types";
+import { INK, PRESSED } from "../ui/bevel";
 
 // The EO frame is 1080×1920 (9:16 portrait). This view lets you pan/zoom the
 // photo behind a fixed 9:16 window and exports exactly that region as a
 // 1080×1920 JPEG — what gets sent to the frame.
+
+/** The part of the original that fills the frame, in its own pixels. */
+type Crop = { sx: number; sy: number; sw: number; sh: number };
 
 const FRAME_W = 1080;
 const FRAME_H = 1920;
@@ -17,17 +19,12 @@ function clamp(n: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, n));
 }
 
-export function CropToFrame({
-  photo,
-  frames,
-  onPublish,
-  onRefreshFrames,
-  onCancel,
-}: {
-  photo: PhotoDTO;
-  frames: FrameDTO[];
-  onPublish: (form: FormData) => Promise<void>;
-  onRefreshFrames: () => void;
+export function CropToFrame({ file, left, busy, onSend, onCancel }: {
+  file: File;
+  /** How many more are waiting after this one. */
+  left: number;
+  busy: boolean;
+  onSend: (framed: File) => Promise<void>;
   onCancel: () => void;
 }) {
   const imgRef = useRef<HTMLImageElement>(null);
@@ -45,18 +42,14 @@ export function CropToFrame({
   const [view, setView] = useState<{ w: number; h: number } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ tx: 0, ty: 0 });
-  const [pickedFrameId, setPickedFrameId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const onlineFrames = frames.filter((f) => f.online);
-
-  // Derived selection: honor the user's pick if it's still online, else default
-  // to the first online frame. (Derived, so no setState in an effect.)
-  const frameId =
-    pickedFrameId && onlineFrames.some((f) => f.id === pickedFrameId)
-      ? pickedFrameId
-      : onlineFrames[0]?.id ?? null;
+  // The picture, straight from the phone. Set on the element, so it's released with it.
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    imgRef.current!.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   // Center the image to "cover" once both the natural and viewport sizes are
   // known. Called from the load / resize callbacks below, not from an effect.
@@ -177,7 +170,7 @@ export function CropToFrame({
     setZoom(v);
   }
 
-  function computeCrop(): FrameCrop {
+  function computeCrop(): Crop {
     // The viewport shows the image region whose top-left (in image-display space)
     // is (-tx,-ty). Convert to source pixels by dividing by the scale.
     const sx = clamp(-offset.tx / scale, 0, nat!.w);
@@ -187,7 +180,7 @@ export function CropToFrame({
     return { sx, sy, sw, sh };
   }
 
-  function renderBlob(crop: FrameCrop): Promise<Blob> {
+  function renderBlob(crop: Crop): Promise<Blob> {
     return new Promise((resolve, reject) => {
       const canvas = document.createElement("canvas");
       canvas.width = FRAME_W;
@@ -203,33 +196,22 @@ export function CropToFrame({
     });
   }
 
-  async function publish() {
-    if (!frameId || !nat || !view) return;
-    const frame = onlineFrames.find((f) => f.id === frameId);
-    if (!frame) return;
-    setBusy(true);
+  async function send() {
+    if (!nat || !view) return;
     setError(null);
     try {
-      const crop = computeCrop();
-      const blob = await renderBlob(crop);
-      const form = new FormData();
-      form.set("id", photo.id);
-      form.set("baseUrl", frame.baseUrl);
-      form.set("crop", JSON.stringify(crop));
-      form.set("framed", new File([blob], "framed.jpg", { type: "image/jpeg" }));
-      await onPublish(form);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't publish to the frame.");
-    } finally {
-      setBusy(false);
+      const blob = await renderBlob(computeCrop());
+      await onSend(new File([blob], `${file.name.replace(/\.[^.]*$/, "") || "photo"}.jpg`, { type: "image/jpeg" }));
+    } catch {
+      setError("I couldn't get that picture ready. Try another one.");
     }
   }
 
   const ready = Boolean(nat && view);
 
   return (
-    <div className="flex flex-col gap-2" style={{ width: "16rem", maxWidth: "100%" }}>
-      <p className="text-small text-platinumDark">Drag to move, pinch or use the slider to zoom. The box is the frame.</p>
+    <div className="flex flex-col gap-2">
+      <p className="text-small">This is the shape of my frame. Drag me into the middle, and pinch or slide to zoom.{left > 0 && ` ${left} more after this.`}</p>
 
       {/* The 9:16 viewport with the image behind it. */}
       <div className="flex justify-center">
@@ -254,9 +236,9 @@ export function CropToFrame({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             ref={imgRef}
-            src={`/api/photos/${photo.id}/raw`}
-            alt={photo.caption ?? photo.filename}
+            alt=""
             draggable={false}
+            onError={() => setError("I can't open that kind of picture. Try another one.")}
             onLoad={(e) => {
               const n = { w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight };
               natRef.current = n;
@@ -296,47 +278,6 @@ export function CropToFrame({
         style={{ width: "100%" }}
       />
 
-      {/* Frame picker */}
-      <div className="flex flex-col gap-1">
-        <span className="text-small text-platinumDark">Send to</span>
-        {onlineFrames.length === 0 ? (
-          <div className="flex flex-col gap-1">
-            <p className="text-small" style={{ color: "#a00000" }}>
-              No frame found on the network. Turn the frame on, then check again.
-            </p>
-            <Button onClick={onRefreshFrames}>Check again</Button>
-          </div>
-        ) : (
-          <div className="flex flex-col" style={{ border: `1px solid ${INK}` }}>
-            {onlineFrames.map((f, i) => {
-              const selected = f.id === frameId;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setPickedFrameId(f.id)}
-                  className="text-body leading-none"
-                  style={{
-                    minHeight: "2.2rem",
-                    padding: "0 0.6rem",
-                    textAlign: "left",
-                    color: INK,
-                    background: PLATINUM,
-                    borderTop: i ? `1px solid ${INK}` : "none",
-                    boxShadow: selected ? PRESSED : RAISED,
-                    touchAction: "manipulation",
-                  }}
-                >
-                  {selected ? "● " : "○ "}
-                  {f.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
       {error && (
         <p className="text-small" style={{ color: "#a00000" }}>
           {error}
@@ -344,12 +285,10 @@ export function CropToFrame({
       )}
 
       <div className="flex gap-2">
-        <Button variant="default" disabled={busy || !ready || !frameId} onClick={publish}>
-          {busy ? "Sending…" : "Send to Frame"}
+        <Button variant="default" className="flex-1" disabled={busy || !ready} onClick={() => void send()}>
+          {busy ? "Hanging it up…" : "Hang it up"}
         </Button>
-        <Button disabled={busy} onClick={onCancel}>
-          Cancel
-        </Button>
+        <Button disabled={busy} onClick={onCancel}>{left ? "Skip" : "Cancel"}</Button>
       </div>
     </div>
   );

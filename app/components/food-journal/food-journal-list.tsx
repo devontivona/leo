@@ -1,5 +1,6 @@
 "use client";
 
+import { ListHeading } from "../ui/list-heading";
 import { Well } from "../ui/well";
 import { dayHeading, dayKey } from "../schedule/format";
 import type { FoodLogDTO } from "./types";
@@ -54,20 +55,20 @@ export function FoodJournalList({
   };
 
   return (
-    <Well>
-      <div className="max-h-72 overflow-auto">
-        {groups.map((g) => (
+    <Well scroll>
+      <div>
+        {groups.map((g, n) => (
           <div key={g.key}>
-            <p className="sticky top-0 bg-paper px-2 py-1 text-small font-bold text-platinumDark">{g.heading}</p>
+            <ListHeading first={n === 0}>{g.heading}</ListHeading>
             <ul>
               {g.items.map((e, i) => (
                 <li
                   key={e.id}
-                  className="flex flex-wrap items-start gap-x-1 gap-y-0 px-2 py-1 text-body"
+                  className="flex flex-wrap items-start gap-x-1 gap-y-0 p-2 leading-tight"
                   style={{ borderTop: i === 0 ? "none" : "1px solid #e0e0e0" }}
                 >
                   <span className="min-w-0 flex-1 break-words font-bold">{e.food}</span>
-                  <span className="shrink-0 whitespace-nowrap text-small text-platinumDark">{detail(e)}</span>
+                  <span className="shrink-0 whitespace-nowrap text-small">{detail(e)}</span>
                   <button
                     type="button"
                     aria-label="Delete entry"

@@ -32,9 +32,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["eo-client", "bonjour-service"],
 
   experimental: {
-    // My Photos uploads full-resolution phone photos through a Server Action;
-    // the default 1MB cap is far too small. The framed crop is tiny by contrast.
-    serverActions: { bodySizeLimit: "25mb" },
+    // My Photos sends 1080×1920 pictures through a Server Action;
+    // the default 1MB cap is a bit too small.
+    serverActions: { bodySizeLimit: "5mb" },
   },
 };
 

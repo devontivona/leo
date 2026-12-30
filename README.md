@@ -11,10 +11,11 @@ sit on the desktop, and each one opens in its own classic window.
 
 ## Apps
 
-- **My Day** — a unified timeline of sleep, feeding, and diaper events, with
-  quick-add buttons for each.
-- **Photo Albums** — upload and browse photos of Leo.
-- **Milestones** — firsts and growth (weight, height, first smile, …).
+- **Up Next** — what's coming next, and a word from Leo.
+- **My Day** — sleep, feeding, and diapers: log them, see the day and the plan.
+- **My Photos** — the pictures on the Electric Objects frame in the house.
+- **My Food Blog** — what he ate and what he thought of it.
+- **My Milestones** — his firsts, with the date, the story, and a picture.
 
 ## Stack
 
