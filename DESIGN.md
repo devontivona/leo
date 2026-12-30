@@ -110,6 +110,8 @@ size, `0.8rem` for secondary labels.
 - **Body:** `1rem` regular — most content.
 - **Small:** `0.8rem` — captions, metadata, status text.
 
+Everything is in sentence case, down to hints and placeholders: a capital first letter, the rest lowercase. App names (My Day, Up Next) are names, so they keep theirs. Text people typed gets its first letter capitalized when shown (`sentenceCase`).
+
 Let text antialias normally — at touch-comfortable sizes on a retina screen,
 smoothed Charcoal/Geneva reads better than forced pixelation. The crispness
 budget goes to borders and bevels, not type.

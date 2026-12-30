@@ -8,7 +8,7 @@ import { FIRST_KEYS, type First, type MilestoneDTO, type MilestoneInput } from "
 // Data Access Layer for My Milestones. Same shape as data/food-log.ts.
 
 const Milestone = z.object({
-  happenedOn: z.iso.date(),
+  happenedOn: z.iso.date().nullable(),
   title: z.string().trim().min(1).max(80),
   first: z.enum(FIRST_KEYS).nullable(),
   story: z.string().trim().max(2000).nullable().transform((s) => s || null),
@@ -18,7 +18,7 @@ const ById = z.object({ id: z.uuid() });
 
 interface Row {
   id: string;
-  day: string;
+  day: string | null;
   title: string;
   first: string | null;
   story: string | null;
@@ -30,13 +30,13 @@ function rowToDTO(r: Row): MilestoneDTO {
   return { id: r.id, happenedOn: r.day, title: r.title, first, story: r.story, photoId: r.photo_id };
 }
 
-/** Newest first. */
+/** Newest first, then the ones without a date. */
 export async function listMilestones(): Promise<MilestoneDTO[]> {
   await assertAuthorized();
   // As text, so a calendar day never turns into a moment in some time zone.
   const rows = (await getSql()`
     select id, happened_on::text as day, title, first, story, photo_id
-    from milestones order by happened_on desc, created_at desc
+    from milestones order by happened_on desc nulls last, created_at desc
   `) as Row[];
   return rows.map(rowToDTO);
 }

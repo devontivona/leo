@@ -10,7 +10,11 @@ export function TextInput({ className, style, ...rest }: InputHTMLAttributes<HTM
     <input
       className={`selectable bg-paper text-body ${className ?? ""}`}
       style={{
+        // Safari on iPhone sizes date fields its own way unless told not to (see globals.css).
+        appearance: "none",
+        display: "block",
         width: "100%",
+        minWidth: 0,
         minHeight: "2.2rem",
         padding: "0.35rem 0.5rem",
         color: INK,

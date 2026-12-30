@@ -175,7 +175,7 @@ export function MyDayApp() {
               <div ref={plan} className="flex items-baseline justify-between bg-ink px-1.5 py-1.5 font-bold text-paper">
                 <span>The plan, probably</span>
                 {(today.thinking || today.data?.planStatus === "stale") && (
-                  <span className="text-small font-normal">{today.thinking ? "thinking…" : "from earlier"}</span>
+                  <span className="text-small font-normal">{today.thinking ? "Thinking…" : "From earlier"}</span>
                 )}
               </div>
               {planned.length > 0 ? (

@@ -2,19 +2,19 @@
 
 import { ListHeading } from "../ui/list-heading";
 import { Well } from "../ui/well";
-import { dayHeading, dayKey } from "../schedule/format";
+import { dayHeading, dayKey, sentenceCase } from "../schedule/format";
 import type { FoodLogDTO } from "./types";
 
 const VERDICT_WORD: Record<FoodLogDTO["liked"], string> = {
-  liked: "liked it",
-  disliked: "disliked it",
-  unsure: "unsure",
+  liked: "Liked it",
+  disliked: "Disliked it",
+  unsure: "Unsure",
 };
 
 function detail(e: FoodLogDTO): string {
   const parts = [VERDICT_WORD[e.liked]];
   if (e.reaction !== "none") parts.push(`${e.reaction} reaction`);
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 /** The food-journal timeline: same grouped-by-day Well/list look as
@@ -67,7 +67,7 @@ export function FoodJournalList({
                   className="flex flex-wrap items-start gap-x-1 gap-y-0 p-2 leading-tight"
                   style={{ borderTop: i === 0 ? "none" : "1px solid #e0e0e0" }}
                 >
-                  <span className="min-w-0 flex-1 break-words font-bold">{e.food}</span>
+                  <span className="min-w-0 flex-1 break-words font-bold">{sentenceCase(e.food)}</span>
                   <span className="shrink-0 whitespace-nowrap text-small">{detail(e)}</span>
                   <button
                     type="button"

@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { EventDTO } from "@/app/components/schedule/types";
-import { rowDetail, rowTitle } from "@/app/components/schedule/format";
+import { rowDetail, rowTitle, sentenceCase } from "@/app/components/schedule/format";
 import { currentState, eventsToday } from "./day";
 import { localDay, localHHMM, longDate, zonedToUtc } from "./time";
 import type { PlanItem } from "./types";
@@ -107,7 +107,7 @@ export function parseReply(text: string, now: Date, tz: string): { headline: str
     last = (end ?? start).getTime();
     return {
       id: `plan-${i}`, kind: it.kind, startAt: start.toISOString(), endAt: end?.toISOString() ?? null,
-      title: clip(it.title, 18), detail: clip(it.detail, 40),
+      title: sentenceCase(clip(it.title, 18)), detail: sentenceCase(clip(it.detail, 40)),
     };
   });
   return { headline: clip(reply.headline, 90), items };

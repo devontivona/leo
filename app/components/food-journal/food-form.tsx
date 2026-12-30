@@ -66,7 +66,7 @@ export function FoodForm({
           type="text"
           value={food}
           onChange={(e) => setFood(e.target.value)}
-          placeholder="avocado"
+          placeholder="Avocado"
         />
       </Field>
 

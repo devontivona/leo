@@ -156,7 +156,7 @@ function DayWindow({ data }: { data: ScreenData }) {
       <div style={{ height: HEAD, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 18, padding: "0 18px", background: INK }}>
         <Chi size={36} style={{ color: PAPER }}>The plan, probably</Chi>
         <span style={{ flex: 1 }} />
-        {data.planStatus === "stale" && <span style={{ color: PAPER, fontSize: 36 }}>from earlier</span>}
+        {data.planStatus === "stale" && <span style={{ color: PAPER, fontSize: 36 }}>From earlier</span>}
       </div>
       <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{plan.map((p) => <Row key={p.id} item={p} h={h} planned tz={data.timeZone} />)}</ul>
       {plan.length === 0 && <p style={{ margin: 0, padding: "0 18px", height: h, lineHeight: `${h}px`, fontSize: 36 }}>Nothing yet. I like to keep my options open.</p>}
@@ -174,7 +174,7 @@ export function Desk({ data }: { data: ScreenData }) {
   return (
     <>
       <Desktop />
-      <MenuBar right={<><Chi size={36}>{date}</Chi><Chi size={36}>as of {clock(data.now, data.timeZone)}</Chi></>} />
+      <MenuBar right={<><Chi size={36}>{date}</Chi><Chi size={36}>As of {clock(data.now, data.timeZone)}</Chi></>} />
       <HeroWindow data={data} />
       <StateWindow data={data} />
       <SaysWindow data={data} />

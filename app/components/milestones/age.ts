@@ -1,10 +1,5 @@
 import { BIRTH } from "../age-clock";
-
-/** Local noon on a calendar day, "YYYY-MM-DD". */
-export function noonOf(day: string): Date {
-  const [y, m, d] = day.split("-").map(Number);
-  return new Date(y, m - 1, d, 12);
-}
+import { noonOf } from "../schedule/format";
 
 /** How old Leo was on a day, the way parents say it: "5 days", "12 weeks", "7 months", "2 years". */
 export function ageOn(day: string): string {

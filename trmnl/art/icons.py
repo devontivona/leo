@@ -156,10 +156,8 @@ def food():
     for y in range(21, 44):
         half = 21 * math.sqrt(max(0, 1 - ((y - 21) / 25) ** 2))
         bowl[y] = np.abs(s.xx[y] - 23.5) <= half
-    foot = s.mask("rectangle", (15, 41, 32, 44))
-    s.put(m | bowl | foot, "blue", s.tube(2, 45, .05, 1, .26))
+    s.put(m | bowl, "blue", s.tube(2, 45, .05, 1, .26))
     s.outline()
-    s.put(foot, "blue", s.tube(15, 32, 0, .6, .26))
     s.put(m, "blue", s.tube(2, 45, .75, 1.1, .3))
     s.oval(5, 15, 42, 27, "ink")
     s.put(s.mask("ellipse", (6, 16, 41, 27)), "peach", s.shade(6, 14, 41, 28, .1, 1))

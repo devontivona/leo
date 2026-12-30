@@ -108,7 +108,7 @@ export function FeedForm({
             step={0.5}
             value={bottleOz}
             onChange={(e) => setBottleOz(e.target.value)}
-            placeholder="optional"
+            placeholder="Optional"
           />
         </Field>
       )}
@@ -122,7 +122,7 @@ export function FeedForm({
             step={0.5}
             value={solidTsp}
             onChange={(e) => setSolidTsp(e.target.value)}
-            placeholder="optional"
+            placeholder="Optional"
           />
         </Field>
       )}

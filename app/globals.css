@@ -85,3 +85,11 @@ textarea,
     --art-pixel: calc(4px / 3);
   }
 }
+
+/* Safari on iPhone centers the date in a date field and pads it, which makes the field
+ * taller than the ones around it. */
+input::-webkit-date-and-time-value {
+  margin: 0;
+  min-height: 1.3em;
+  text-align: left;
+}

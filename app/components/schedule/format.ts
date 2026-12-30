@@ -28,6 +28,17 @@ export function dateOnlyInputToLocalNoonISO(dateStr: string): string {
   return new Date(y, m - 1, d, 12, 0, 0).toISOString();
 }
 
+/** Local noon on a calendar day, "YYYY-MM-DD". */
+export function noonOf(day: string): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, m - 1, d, 12);
+}
+
+/** Capital first letter, for text people typed in a hurry. */
+export function sentenceCase(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** ISO → local clock time, e.g. "2:40 PM". */
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -156,7 +167,7 @@ export function rowDetail(e: EventDTO): string {
     }
     const amounts: string[] = [];
     if (e.fedBottle) amounts.push(e.bottleMl != null ? mlToOz(e.bottleMl) : "Bottle");
-    if (e.fedSolid) amounts.push(e.solidTsp != null ? `${formatTsp(e.solidTsp)} solids` : "solids");
+    if (e.fedSolid) amounts.push(e.solidTsp != null ? `${formatTsp(e.solidTsp)} solids` : amounts.length ? "solids" : "Solids");
     if (amounts.length) {
       const label = amounts.join(" & ");
       if (running) return `${label}, feeding…`;

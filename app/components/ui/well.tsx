@@ -16,8 +16,9 @@ export function Well({ children, flush, scroll, scroller }: {
   return (
     <div
       className={`bg-paper ${scroll ? "flex min-h-20 flex-auto flex-col" : ""}`}
-      // The bevel is drawn inside the edge, so without this 1px anything with a background hides it.
-      style={{ border: `1px solid ${INK}`, boxShadow: PRESSED, padding: flush ? 0 : 1 }}
+      // Keeps anything with a background off the bevel's shadow, at the top and left. Its
+      // other two sides are white on white, so there the content goes right to the edge.
+      style={{ border: `1px solid ${INK}`, boxShadow: PRESSED, padding: flush ? 0 : "1px 0 0 1px" }}
     >
       {scroll ? (
         // Its headings stick to its own top, not the window's (see list-heading.tsx).

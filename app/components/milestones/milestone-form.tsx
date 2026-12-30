@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { listPhotosAction } from "@/app/photos/actions";
 import { BIRTH } from "../age-clock";
-import { photoUrl, type PhotoDTO } from "../photos/types";
+import { photoUrl } from "../photos/types";
 import { FormPanel } from "../schedule/form-panel";
 import { toLocalDateInputValue } from "../schedule/format";
 import { ACCENT, INK, PRESSED } from "../ui/bevel";
@@ -19,15 +19,17 @@ export function MilestoneForm({ start, busy, onSave, onCancel }: {
   onCancel: () => void;
 }) {
   const [title, setTitle] = useState(start.title);
-  const [day, setDay] = useState(start.happenedOn);
+  const [day, setDay] = useState(start.happenedOn ?? toLocalDateInputValue(new Date()));
+  // Apart from `day`, so "Not sure" can be taken back without losing the date.
+  const [dated, setDated] = useState(start.happenedOn !== null);
   const [story, setStory] = useState(start.story ?? "");
   const [photoId, setPhotoId] = useState(start.photoId);
-  const [photos, setPhotos] = useState<PhotoDTO[] | null>(null);
+  const [photos, setPhotos] = useState<string[] | null>(null);
 
   useEffect(() => {
     let alive = true;
     listPhotosAction().then(
-      (g) => alive && setPhotos(g.photos),
+      (g) => alive && setPhotos(g.photos.map((p) => p.id)),
       () => alive && setPhotos([]),
     );
     return () => {
@@ -36,8 +38,8 @@ export function MilestoneForm({ start, busy, onSave, onCancel }: {
   }, []);
 
   // One that's already picked may have come off the frame since.
-  const shown = photos && start.photoId && !photos.some((p) => p.id === start.photoId)
-    ? [{ id: start.photoId, addedAt: "" }, ...photos]
+  const shown = photos && start.photoId && !photos.includes(start.photoId)
+    ? [start.photoId, ...photos]
     : photos;
 
   return (
@@ -45,29 +47,39 @@ export function MilestoneForm({ start, busy, onSave, onCancel }: {
       <Field label="What I did">
         <TextInput value={title} maxLength={80} placeholder="Met a goat" onChange={(e) => setTitle(e.target.value)} />
       </Field>
-      <Field label="When">
-        <TextInput type="date" value={day} min={toLocalDateInputValue(new Date(BIRTH))} max={toLocalDateInputValue(new Date())} onChange={(e) => setDay(e.target.value)} />
-      </Field>
+      <div className="flex flex-col gap-1">
+        <span className="text-small text-platinumDark">When (optional)</span>
+        {dated ? (
+          <div className="flex items-stretch gap-2">
+            <div className="grid min-w-0 flex-1">
+              <TextInput aria-label="When" type="date" value={day} min={toLocalDateInputValue(new Date(BIRTH))} max={toLocalDateInputValue(new Date())} onChange={(e) => setDay(e.target.value)} />
+            </div>
+            <Button className="shrink-0" onClick={() => setDated(false)}>Not sure</Button>
+          </div>
+        ) : (
+          <Button onClick={() => setDated(true)}>Add a date</Button>
+        )}
+      </div>
       <Field label="The story (optional)">
         <TextArea rows={3} value={story} maxLength={2000} placeholder="Nobody saw it coming, least of all me." onChange={(e) => setStory(e.target.value)} />
       </Field>
       <div className="flex min-w-0 flex-col gap-1">
         <span className="text-small text-platinumDark">A picture from my frame (optional)</span>
         <div className="flex gap-1.5 overflow-x-auto bg-paper p-1.5" style={{ border: `1px solid ${INK}`, boxShadow: PRESSED, minHeight: "6.2rem" }}>
-          {shown?.map((p) => {
-            const picked = p.id === photoId;
+          {shown?.map((id) => {
+            const picked = id === photoId;
             return (
               <button
-                key={p.id}
+                key={id}
                 type="button"
                 aria-label="Use this picture"
                 aria-pressed={picked}
-                onClick={() => setPhotoId(picked ? null : p.id)}
+                onClick={() => setPhotoId(picked ? null : id)}
                 className="shrink-0 border border-ink bg-platinumLight"
                 style={{ width: "3.4rem", height: "5.1rem", outline: picked ? `3px solid ${ACCENT}` : "none" }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photoUrl(p.id, "thumb")} alt="" loading="lazy" draggable={false} className="block h-full w-full object-cover" />
+                <img src={photoUrl(id, "thumb")} alt="" loading="lazy" draggable={false} className="block h-full w-full object-cover" />
               </button>
             );
           })}
@@ -78,8 +90,8 @@ export function MilestoneForm({ start, busy, onSave, onCancel }: {
         <Button
           variant="default"
           className="flex-1"
-          disabled={busy || !title.trim() || !day}
-          onClick={() => onSave({ title: title.trim(), happenedOn: day, story: story.trim() || null, photoId, first: start.first })}
+          disabled={busy || !title.trim()}
+          onClick={() => onSave({ title: title.trim(), happenedOn: (dated && day) || null, story: story.trim() || null, photoId, first: start.first })}
         >
           Save
         </Button>
