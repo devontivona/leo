@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "Leo",
+    "slug": "leo",
+    "scheme": "leo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "me.tivona.leo",
+      "appleTeamId": "BJ26TAYCJT",
+      "supportsTablet": false,
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio",
+          "audio"
+        ],
+        "NSSupportsLiveActivities": true,
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.me.tivona.leo",
+          "group.me.tivona.leo"
+        ]
+      }
+    },
+    "plugins": [
+      "expo-audio",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ],
+      "@bacons/apple-targets",
+      "expo-asset"
+    ],
+    "extra": {
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "bundleIdentifier": "me.tivona.leo.widget",
+                  "targetName": "LeoFeedWidget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.me.tivona.leo"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "48c03f3e-a51a-4e6e-8002-c15d16241c7c"
+      }
+    }
+  }
+}

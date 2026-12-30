@@ -50,3 +50,13 @@ next-env.d.ts
 
 # leo CLI — installed deps (the one runtime dep, linked globally via npm link)
 /cli/node_modules
+
+# native (Expo) wrapper — deps and generated native projects (CNG/prebuild)
+/native/node_modules
+/native/.expo
+/native/ios
+/native/android
+/native/dist
+
+# Python bytecode (trmnl/art)
+__pycache__/

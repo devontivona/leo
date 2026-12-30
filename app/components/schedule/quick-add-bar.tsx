@@ -4,7 +4,7 @@ import { Button } from "../ui/button";
 
 export type FormKind = "none" | "feed" | "nap" | "bedtime" | "diaper";
 
-/** The three entry points. Tapping the open one closes it (toggle). */
+/** The entry points. Tapping the open one closes it (toggle). */
 export function QuickAddBar({ open, onOpen }: { open: FormKind; onOpen: (k: FormKind) => void }) {
   const tab = (kind: Exclude<FormKind, "none">, label: string) => (
     <Button

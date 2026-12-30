@@ -1,0 +1,29 @@
+{
+  "name": "leo-native",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "ios": "expo run:ios",
+    "prebuild": "expo prebuild -p ios --clean",
+    "doctor": "npx expo-doctor"
+  },
+  "dependencies": {
+    "@bacons/apple-targets": "^4.0.7",
+    "@types/react": "~19.2.14",
+    "expo": "^56.0.0",
+    "expo-asset": "~56.0.16",
+    "expo-audio": "~56.0.11",
+    "expo-build-properties": "~56.0.17",
+    "expo-dev-client": "~56.0.19",
+    "react": "19.2.3",
+    "react-native": "0.85.3",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-webview": "13.16.1",
+    "typescript": "~6.0.3"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.0"
+  }
+}

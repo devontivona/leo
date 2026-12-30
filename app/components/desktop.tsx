@@ -6,20 +6,23 @@ import { AppleLogo } from "./apple-logo";
 import { Window } from "./window";
 import { ScheduleApp } from "./schedule/schedule-app";
 import { PhotosApp } from "./photos/photos-app";
+import { FoodJournalApp } from "./food-journal/food-journal-app";
 import { MilestonesApp } from "./placeholder-apps";
 
-type AppId = "schedule" | "photos" | "milestones";
+type AppId = "schedule" | "photos" | "foodJournal" | "milestones";
 
 const APPS: { id: AppId; name: string; icon: string }[] = [
   { id: "schedule", name: "My Schedule", icon: "🗓️" },
   { id: "photos", name: "My Photos", icon: "📷" },
+  { id: "foodJournal", name: "My Food Journal", icon: "🥣" },
   { id: "milestones", name: "My Milestones", icon: "⭐" },
 ];
 
-// Stagger windows so a fresh launch of all three doesn't stack exactly.
+// Stagger windows so a fresh launch of all four doesn't stack exactly.
 const INITIAL_POS: Record<AppId, { x: number; y: number }> = {
   schedule: { x: 16, y: 16 },
   photos: { x: 44, y: 52 },
+  foodJournal: { x: 60, y: 24 },
   milestones: { x: 72, y: 88 },
 };
 
@@ -30,6 +33,7 @@ const WINDOW_WIDTH: Partial<Record<AppId, string>> = {};
 const APP_BODY: Record<AppId, () => React.ReactNode> = {
   schedule: ScheduleApp,
   photos: PhotosApp,
+  foodJournal: FoodJournalApp,
   milestones: MilestonesApp,
 };
 

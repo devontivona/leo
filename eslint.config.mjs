@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Nested build output (e.g. dev servers run from .claude/worktrees/*).
+    "**/.next/**",
+    ".claude/**",
+    // The Expo native wrapper has its own toolchain/lint.
+    "native/**",
   ]),
 ]);
 

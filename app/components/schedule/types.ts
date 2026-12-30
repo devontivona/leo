@@ -13,11 +13,13 @@ export interface EventDTO {
   type: EventType;
   startAt: string;
   endAt: string | null;
-  // feed
+  // feed: any combination of sources; bottle/solid optionally carry an amount
   fedLeft: boolean | null;
   fedRight: boolean | null;
   fedBottle: boolean | null;
   bottleMl: number | null;
+  fedSolid: boolean | null;
+  solidTsp: number | null;
   // diaper
   pee: boolean | null;
   poo: boolean | null;

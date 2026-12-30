@@ -14,6 +14,8 @@ export interface StartTimedInput {
   fedRight?: boolean;
   fedBottle?: boolean;
   bottleMl?: number;
+  fedSolid?: boolean;
+  solidTsp?: number;
 }
 
 export interface CreateTimedInput {
@@ -24,6 +26,8 @@ export interface CreateTimedInput {
   fedRight?: boolean;
   fedBottle?: boolean;
   bottleMl?: number;
+  fedSolid?: boolean;
+  solidTsp?: number;
   note?: string;
 }
 
@@ -40,8 +44,15 @@ export interface CreateDiaperInput {
 
 const note = z.string().trim().max(1000).optional();
 const ml = z.coerce.number().int().nonnegative().optional();
-const hasFeedSource = (v: { fedLeft?: boolean; fedRight?: boolean; fedBottle?: boolean; type: string }) =>
-  v.type !== "feed" || Boolean(v.fedLeft || v.fedRight || v.fedBottle);
+// teaspoons — an integer or decimal amount (e.g. 2 or 1.5), must be > 0.
+const tsp = z.coerce.number().positive().optional();
+const hasFeedSource = (v: {
+  fedLeft?: boolean;
+  fedRight?: boolean;
+  fedBottle?: boolean;
+  fedSolid?: boolean;
+  type: string;
+}) => v.type !== "feed" || Boolean(v.fedLeft || v.fedRight || v.fedBottle || v.fedSolid);
 
 const StartTimed = z
   .object({
@@ -50,6 +61,8 @@ const StartTimed = z
     fedRight: z.boolean().optional(),
     fedBottle: z.boolean().optional(),
     bottleMl: ml,
+    fedSolid: z.boolean().optional(),
+    solidTsp: tsp,
   })
   .refine(hasFeedSource, { message: "Pick at least one feed source." });
 
@@ -62,6 +75,8 @@ const CreateTimed = z
     fedRight: z.boolean().optional(),
     fedBottle: z.boolean().optional(),
     bottleMl: ml,
+    fedSolid: z.boolean().optional(),
+    solidTsp: tsp,
     note,
   })
   .refine(hasFeedSource, { message: "Pick at least one feed source." })
@@ -90,6 +105,8 @@ interface Row {
   fed_right: boolean | null;
   fed_bottle: boolean | null;
   bottle_ml: number | null;
+  fed_solid: boolean | null;
+  solid_tsp: number | string | null;
   pee: boolean | null;
   poo: boolean | null;
   note: string | null;
@@ -107,6 +124,8 @@ function rowToDTO(r: Row): EventDTO {
     fedRight: r.fed_right,
     fedBottle: r.fed_bottle,
     bottleMl: r.bottle_ml,
+    fedSolid: r.fed_solid,
+    solidTsp: r.solid_tsp == null ? null : Number(r.solid_tsp),
     pee: r.pee,
     poo: r.poo,
     note: r.note,
@@ -156,13 +175,15 @@ export async function startTimedEvent(input: StartTimedInput): Promise<EventDTO>
   const isFeed = v.type === "feed";
   try {
     const rows = (await sql`
-      insert into events (type, start_at, fed_left, fed_right, fed_bottle, bottle_ml)
+      insert into events (type, start_at, fed_left, fed_right, fed_bottle, bottle_ml, fed_solid, solid_tsp)
       values (
         ${v.type}, now(),
         ${isFeed ? Boolean(v.fedLeft) : null},
         ${isFeed ? Boolean(v.fedRight) : null},
         ${isFeed ? Boolean(v.fedBottle) : null},
-        ${isFeed ? v.bottleMl ?? null : null}
+        ${isFeed ? v.bottleMl ?? null : null},
+        ${isFeed ? Boolean(v.fedSolid) : null},
+        ${isFeed ? v.solidTsp ?? null : null}
       )
       returning *
     `) as Row[];
@@ -197,13 +218,15 @@ export async function createTimedEvent(input: CreateTimedInput): Promise<EventDT
   const sql = getSql();
   const isFeed = v.type === "feed";
   const rows = (await sql`
-    insert into events (type, start_at, end_at, fed_left, fed_right, fed_bottle, bottle_ml, note)
+    insert into events (type, start_at, end_at, fed_left, fed_right, fed_bottle, bottle_ml, fed_solid, solid_tsp, note)
     values (
       ${v.type}, ${v.startAt}, ${v.endAt},
       ${isFeed ? Boolean(v.fedLeft) : null},
       ${isFeed ? Boolean(v.fedRight) : null},
       ${isFeed ? Boolean(v.fedBottle) : null},
       ${isFeed ? v.bottleMl ?? null : null},
+      ${isFeed ? Boolean(v.fedSolid) : null},
+      ${isFeed ? v.solidTsp ?? null : null},
       ${v.note ?? null}
     )
     returning *
