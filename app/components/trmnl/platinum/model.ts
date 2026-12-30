@@ -40,7 +40,9 @@ export function heroOf(d: ScreenData): Hero | null {
     return { item, label: "On Now, Probably", eyebrow: over ? "Expected up at" : "Waking up around", at: split(asleep.endAt, tz) };
   }
   const due = ms(item.startAt) <= ms(d.now);
-  const eyebrow = due ? "Was expected at" : { nap: "Falling asleep around", feed: /nurs/i.test(item.title) ? "Nursing around" : "Served around", bedtime: "Lights out around" }[item.kind];
+  // "6 oz, served around": how much to warm up is the useful part of a bottle.
+  const oz = item.kind === "feed" ? item.detail.match(/\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*oz\b/i)?.[0] : undefined;
+  const eyebrow = oz ? `${oz}, ${due ? "expected at" : "served around"}` : due ? "Was expected at" : { nap: "Falling asleep around", feed: /nurs/i.test(item.title) ? "Nursing around" : "Served around", bedtime: "Lights out around" }[item.kind];
   return { item, label: due ? "Due Now" : "Up Next", eyebrow, at: split(item.startAt, tz) };
 }
 

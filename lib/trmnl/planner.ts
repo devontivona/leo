@@ -59,7 +59,8 @@ Rules for the plan:
 - All times are local 24-hour HH:MM, later than the current time and before midnight. Round to 5 minutes.
 - Number naps by the day's count (if one nap has happened or is in progress, the next is "Nap 2").
 - Plan only naps, feeds and bedtime. This is a schedule, not medical advice: no health claims.
-- detail is short and useful ("About an hour", "6 oz"), not a sentence.
+- detail is short and useful ("About an hour", "Before bed"), not a sentence.
+- A bottle's detail always starts with its amount in ounces, like "6 oz".
 
 The headline is written as Leo, first person: he believes this is his own computer and that he runs his own life. Dry, playful, specific to today, at most 80 characters, no emoji. Don't state facts that aren't in the data.`;
 
