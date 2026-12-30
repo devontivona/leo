@@ -28,7 +28,10 @@ if [ "${1:-}" = pair ]; then
   php '$u=App\Models\User::first(); $u->update(["assign_new_devices_until"=>now()->addMinutes(15)]);' >/dev/null
   cat <<MSG
 Ready for 15 minutes. On the TRMNL X:
-  1. Tap the middle of the touch bar → Wi-Fi & Settings, and join its Wi-Fi network.
+  1. Open its Wi-Fi setup, then join the TRMNL Wi-Fi network it creates.
+     Older firmware (a middle tap just shows the logo): hold the left and right ends
+     of the touch bar together until the screen blinks, then hold the middle.
+     Firmware 1.8.18 or later: tap the middle, then Settings, then Reset Wi-Fi.
   2. In the page that opens: Advanced → Server → $(get $ENV LARAPAPER_URL)
   3. Connect it to your Wi-Fi.
 Waiting for it to check in…
