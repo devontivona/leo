@@ -73,14 +73,14 @@ export function formatTsp(tsp: number): string {
   return `${str} tbsp`;
 }
 
-/** Feed sources as a phrase: "Left + Right", "Bottle 3 oz", "Left + Solids 2 tbsp". */
+/** Feed sources as a phrase: "Left & Right", "Bottle 3 oz", "Left & Solids 2 tbsp". */
 export function feedSources(e: EventDTO): string {
   const parts: string[] = [];
   if (e.fedLeft) parts.push("Left");
   if (e.fedRight) parts.push("Right");
   if (e.fedBottle) parts.push(e.bottleMl != null ? `Bottle ${mlToOz(e.bottleMl)}` : "Bottle");
   if (e.fedSolid) parts.push(e.solidTsp != null ? `Solids ${formatTsp(e.solidTsp)}` : "Solids");
-  return parts.join(" + ");
+  return parts.join(" & ");
 }
 
 /** True for a feed whose only source is solids (no breast, no bottle) — logged
@@ -103,12 +103,12 @@ function isBreastOnlyFeed(e: EventDTO): boolean {
   return Boolean(e.fedLeft || e.fedRight) && !e.fedBottle && !e.fedSolid;
 }
 
-/** Diaper contents: "wet" / "dirty" / "wet + dirty" / "dry". */
+/** Diaper contents: "Wet" / "Dirty" / "Wet & dirty" / "Dry". */
 export function diaperWord(e: EventDTO): string {
-  if (e.pee && e.poo) return "wet + dirty";
-  if (e.pee) return "wet";
-  if (e.poo) return "dirty";
-  return "dry";
+  if (e.pee && e.poo) return "Wet & dirty";
+  if (e.pee) return "Wet";
+  if (e.poo) return "Dirty";
+  return "Dry";
 }
 
 /** Feed title: always "Fed", for every feed (breast alone, bottle-only,
@@ -158,7 +158,7 @@ export function rowDetail(e: EventDTO): string {
     if (e.fedBottle) amounts.push(e.bottleMl != null ? mlToOz(e.bottleMl) : "Bottle");
     if (e.fedSolid) amounts.push(e.solidTsp != null ? `${formatTsp(e.solidTsp)} solids` : "solids");
     if (amounts.length) {
-      const label = amounts.join(" + ");
+      const label = amounts.join(" & ");
       if (running) return `${label}, feeding…`;
       const dur = formatDurationWords(Date.parse(e.endAt!) - Date.parse(e.startAt));
       return `${label}, ${dur}`;
