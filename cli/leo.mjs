@@ -352,6 +352,8 @@ async function createTimed(type, flags) {
   const note = noteOption(flags);
   const sql = getSql();
   if (type === "sleep") {
+    // Without a length this would be a nap that ended the moment it began.
+    if (durMin <= 0) fail("how long was the nap? If he's still asleep, use `leo nap --start` (with --at or --ago if it began earlier). If it's over, add --for <length>.");
     // The same nap, started live and then logged again whole, would count twice.
     const nap = await openEvent("sleep");
     if (nap && end > new Date(nap.start_at)) {
@@ -818,7 +820,7 @@ Shared options:
   --ago <dur>    Backdate the event by a duration (e.g. 30m, 1h15m).
   --at <time>    Specific time instead: "HH:MM" (today), "YYYY-MM-DD HH:MM", or ISO.
                  Interpreted in the active timezone unless an ISO offset is given.
-  --for <dur>    Duration of a feed or nap (e.g. 20m, 1h). Default 0.
+  --for <dur>    Duration of a feed or nap (e.g. 20m, 1h). A finished nap needs it.
   --note <text>  Attach a note.
   --tz <zone>    IANA timezone for this call (default Pacific, or $LEO_TZ).
   --json         Print the created row(s) as JSON instead of a confirmation.

@@ -21,16 +21,16 @@ function pl(kind: PlanItem["kind"], title: string, detail: string, start: string
 const night = ev("bedtime", "Bedtime", "11h 40m", "18:55", "06:35", PREV);
 const morning = [
   night,
-  ev("feed", "Fed", "Nursed • 15 min", "06:45", "07:00"),
+  ev("feed", "Fed", "Nursed, 15 min", "06:45", "07:00"),
   ev("diaper", "Diaper", "wet", "07:05"),
-  ev("feed", "Fed", "Solids • 3 tbsp", "08:30", "08:30"),
+  ev("feed", "Fed", "Solids, 3 tbsp", "08:30", "08:30"),
 ];
 const midday = [
   ...morning,
   ev("nap", "Nap", "1h 10m", "09:30", "10:40"),
-  ev("feed", "Fed", "Bottle • 6 oz", "11:00", "11:00"),
+  ev("feed", "Fed", "Bottle, 6 oz", "11:00", "11:00"),
   ev("diaper", "Diaper", "wet + dirty", "11:20"),
-  ev("feed", "Fed", "Solids • 4 tbsp", "12:45", "12:45"),
+  ev("feed", "Fed", "Solids, 4 tbsp", "12:45", "12:45"),
 ];
 const evening = [
   pl("feed", "Solids", "Dinner with everybody", "17:30"),
@@ -84,10 +84,10 @@ export const FIXTURES: Record<string, ScreenData> = {
     recent: [
       ...midday,
       ev("nap", "Nap", "57 min", "13:50", "14:47"),
-      ev("feed", "Fed", "Bottle • 6.5 oz", "15:10", "15:10"),
+      ev("feed", "Fed", "Bottle, 6.5 oz", "15:10", "15:10"),
       ev("nap", "Nap", "28 min", "16:30", "16:58"),
       ev("diaper", "Diaper", "wet", "17:05"),
-      ev("feed", "Fed", "Solids • 4 tbsp", "17:35", "17:35"),
+      ev("feed", "Fed", "Solids, 4 tbsp", "17:35", "17:35"),
     ],
     plan: evening.slice(1),
     headline: "Winding down. My 7 o'clock is non-negotiable.",
@@ -102,13 +102,13 @@ export const FIXTURES: Record<string, ScreenData> = {
     ...base, now: at("12:55"), state: { kind: "awake", since: at("12:20") },
     recent: [
       ...morning,
-      ev("feed", "Fed", "Nursed • 15 min", "09:05", "09:20"),
+      ev("feed", "Fed", "Nursed, 15 min", "09:05", "09:20"),
       ev("nap", "Nap", "25 min", "09:40", "10:05"),
       ev("diaper", "Diaper", "dirty", "10:10"),
-      ev("feed", "Fed", "4 oz + 2.67 tbsp solids · 20 min", "10:30", "10:50"),
+      ev("feed", "Fed", "4 oz + 2.67 tbsp solids, 20 min", "10:30", "10:50"),
       ev("diaper", "Diaper", "wet", "11:15"),
       ev("nap", "Nap", "35 min", "11:45", "12:20"),
-      ev("feed", "Fed", "Nursed • 15 min", "12:25", "12:40"),
+      ev("feed", "Fed", "Nursed, 15 min", "12:25", "12:40"),
       ev("diaper", "Diaper", "wet + dirty", "12:45"),
     ],
     plan: [
@@ -134,14 +134,14 @@ export const FIXTURES: Record<string, ScreenData> = {
   // After dark.
   dinner: {
     ...base, now: at("17:15"), state: { kind: "awake", since: at("16:58") },
-    recent: [...midday, ev("nap", "Nap", "57 min", "13:50", "14:47"), ev("feed", "Fed", "Bottle • 6.5 oz", "15:10", "15:10"), ev("nap", "Nap", "28 min", "16:30", "16:58")],
+    recent: [...midday, ev("nap", "Nap", "57 min", "13:50", "14:47"), ev("feed", "Fed", "Bottle, 6.5 oz", "15:10", "15:10"), ev("nap", "Nap", "28 min", "16:30", "16:58")],
     plan: evening, headline: "Dinner with everybody. I'm bringing the mess.",
   },
   bedtime: {
     ...base, now: at("18:50"), state: { kind: "awake", since: at("16:58") },
     recent: [
-      ...midday, ev("nap", "Nap", "57 min", "13:50", "14:47"), ev("feed", "Fed", "Bottle • 6.5 oz", "15:10", "15:10"),
-      ev("nap", "Nap", "28 min", "16:30", "16:58"), ev("feed", "Fed", "Solids • 4 tbsp", "17:35", "17:35"), ev("feed", "Fed", "Nursed • 15 min", "18:30", "18:45"),
+      ...midday, ev("nap", "Nap", "57 min", "13:50", "14:47"), ev("feed", "Fed", "Bottle, 6.5 oz", "15:10", "15:10"),
+      ev("nap", "Nap", "28 min", "16:30", "16:58"), ev("feed", "Fed", "Solids, 4 tbsp", "17:35", "17:35"), ev("feed", "Fed", "Nursed, 15 min", "18:30", "18:45"),
     ],
     plan: evening.slice(2), headline: "One book. Fine, two books. Then I'm clocking out.",
   },

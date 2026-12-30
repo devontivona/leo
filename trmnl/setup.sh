@@ -42,11 +42,11 @@ MSG
       $u=App\Models\User::first(); $p=App\Models\Plugin::where("name","Leo")->where("plugin_type","image_webhook")->firstOrFail();
       foreach (App\Models\Device::where("user_id",$u->id)->get() as $d) {
         if (App\Models\Playlist::where("device_id",$d->id)->exists()) continue;
-        $l=App\Models\Playlist::create(["device_id"=>$d->id,"name"=>"Leo","is_active"=>true,"refresh_time"=>600]);
+        $l=App\Models\Playlist::create(["device_id"=>$d->id,"name"=>"Leo","is_active"=>true,"refresh_time"=>300]);
         App\Models\PlaylistItem::create(["playlist_id"=>$l->id,"plugin_id"=>$p->id,"order"=>0,"is_active"=>true]);
         // The released LaraPaper does not know the X by its firmware name yet.
         $m=$d->deviceModel ?? App\Models\DeviceModel::where("name","v2")->first();
-        $d->update(["default_refresh_interval"=>600,"device_model_id"=>$m?->id,"width"=>$m->width ?? 1872,"height"=>$m->height ?? 1404]);
+        $d->update(["default_refresh_interval"=>300,"device_model_id"=>$m?->id,"width"=>$m->width ?? 1872,"height"=>$m->height ?? 1404]);
         $u->update(["assign_new_devices_until"=>null]);
         echo "PAIRED ".$d->friendly_id." model=".($m->label ?? "unknown");
       }')"

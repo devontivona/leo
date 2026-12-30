@@ -123,15 +123,15 @@ export function rowTitle(e: EventDTO): string {
 
 /** The detail line for a timeline row (handles in-progress timers). Naps and
  *  bedtime give just the duration; My Day adds when they ended. Feeds are kept
- *  minimal: a breast-only (nursing) session shows "Nursed • <duration>"
- *  (e.g. "Nursed • 15 min"), left/right unspecified; a bottle shows its
+ *  minimal: a breast-only (nursing) session shows "Nursed, <duration>"
+ *  (e.g. "Nursed, 15 min"), left/right unspecified; a bottle shows its
  *  volume, and solids their amount, in place of the plain duration — a feed
  *  can combine a nursing/bottle duration with a solids amount logged on the
- *  same entry (e.g. "left · 2 tbsp solids · 18 min"). A solids-only or
+ *  same entry (e.g. "left, 2 tbsp solids, 18 min"). A solids-only or
  *  bottle-only feed is logged as an instant amount (see FeedForm), not a
  *  timed session, so it skips the duration/"feeding…" language entirely and
- *  just shows "Solids • <amount>" / "Bottle • <amount>" (e.g. "Solids • 2
- *  tsp", "Bottle • 4 oz") next to the plain "Fed" title — terser than the
+ *  just shows "Solids, <amount>" / "Bottle, <amount>" (e.g. "Solids, 2
+ *  tsp", "Bottle, 4 oz") next to the plain "Fed" title — terser than the
  *  multi-source phrasing below, which is unchanged. A breast-only feed still
  *  running shows "Nursing…". */
 export function rowDetail(e: EventDTO): string {
@@ -142,26 +142,26 @@ export function rowDetail(e: EventDTO): string {
     // `running` shouldn't normally happen here — but handle it defensively
     // rather than silently dropping the amount.
     if (isSolidOnlyFeed(e)) {
-      const amount = e.solidTsp != null ? `Solids • ${formatTsp(e.solidTsp)}` : "Solids";
+      const amount = e.solidTsp != null ? `Solids, ${formatTsp(e.solidTsp)}` : "Solids";
       return running ? `${amount} feeding…` : amount;
     }
     if (isBottleOnlyFeed(e)) {
-      const amount = e.bottleMl != null ? `Bottle • ${mlToOz(e.bottleMl)}` : "Bottle";
+      const amount = e.bottleMl != null ? `Bottle, ${mlToOz(e.bottleMl)}` : "Bottle";
       return running ? `${amount} feeding…` : amount;
     }
     if (isBreastOnlyFeed(e)) {
       if (running) return "Nursing…";
       const dur = formatDurationWords(Date.parse(e.endAt!) - Date.parse(e.startAt));
-      return `Nursed • ${dur}`;
+      return `Nursed, ${dur}`;
     }
     const amounts: string[] = [];
     if (e.fedBottle) amounts.push(e.bottleMl != null ? mlToOz(e.bottleMl) : "Bottle");
     if (e.fedSolid) amounts.push(e.solidTsp != null ? `${formatTsp(e.solidTsp)} solids` : "solids");
     if (amounts.length) {
       const label = amounts.join(" + ");
-      if (running) return `${label} · feeding…`;
+      if (running) return `${label}, feeding…`;
       const dur = formatDurationWords(Date.parse(e.endAt!) - Date.parse(e.startAt));
-      return `${label} · ${dur}`;
+      return `${label}, ${dur}`;
     }
     if (running) return "feeding…";
     return formatDurationWords(Date.parse(e.endAt!) - Date.parse(e.startAt));

@@ -14,7 +14,7 @@ export interface ScreenEvent {
   endAt: string | null; // null = still running (nap/bedtime/feed) or instant (diaper)
   running: boolean;
   title: string; // "Nap", "Fed", "Bedtime", "Diaper"
-  detail: string; // "1h 8m", "Bottle • 6 oz", "Nursed • 15 min", "wet"
+  detail: string; // "1h 8m", "Bottle, 6 oz", "Nursed, 15 min", "wet"
 }
 
 /** Something the AI expects later today. Times are ISO UTC. */
