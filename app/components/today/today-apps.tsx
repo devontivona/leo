@@ -5,7 +5,8 @@
 // in ../schedule, because it is also where things get logged.
 import type { ReactNode } from "react";
 import type { ScreenData } from "@/lib/trmnl/types";
-import { LeoMac, Picture, RoomPicture } from "../trmnl/platinum/art";
+import { LeoMac, Picture, PICTURE_H, RoomPicture } from "../trmnl/platinum/art";
+import { inkInset, P } from "../trmnl/platinum/chrome";
 import { chicago } from "../trmnl/platinum/fonts";
 import { glyphFor } from "../trmnl/platinum/icons";
 import { headlineOf, heroOf, isDaytime, presumedNap, presumedUp, split, statusOf, type Clock } from "../trmnl/platinum/model";
@@ -32,8 +33,8 @@ function moodOf(data: ScreenData): "awake" | "asleep" {
 
 function BigTime({ at, size }: { at: Clock; size: string }) {
   return (
-    <span className={`${chicago.className} flex items-baseline justify-between leading-none`}>
-      <span style={{ fontSize: size }}>{at.time}</span>
+    <span className={`${chicago.className} flex items-baseline gap-1 leading-none`}>
+      <span style={{ fontSize: size, marginLeft: `${-inkInset(at.time)}em` }}>{at.time}</span>
       <span style={{ fontSize: "1.5rem" }}>{at.half}</span>
     </span>
   );
@@ -46,21 +47,21 @@ export function UpNextApp() {
         const hero = heroOf(data);
         const night = data.state.kind === "asleep" && data.state.since;
         const view = hero
-          ? { title: hero.item.title, eyebrow: hero.eyebrow, at: hero.at, picture: <Picture glyph={glyphFor(hero.item)} day={isDaytime(hero.item.startAt, data.timeZone)} px={2} /> }
+          ? { title: hero.item.title, eyebrow: hero.eyebrow, at: hero.at, picture: <Picture glyph={glyphFor(hero.item)} day={isDaytime(hero.item.startAt, data.timeZone)} px={1.5} /> }
           : night
-            ? { title: "Good night", eyebrow: "Asleep since", at: split(night, data.timeZone), picture: <RoomPicture mood="asleep" px={2} /> }
-            : { title: "No plan", eyebrow: data.recent.length ? "But while you're here" : "It's a brand new day", at: null, picture: <RoomPicture mood={moodOf(data)} px={2} /> };
+            ? { title: "Good night", eyebrow: "Asleep since", at: split(night, data.timeZone), picture: <RoomPicture mood="asleep" px={1.5} /> }
+            : { title: "No plan", eyebrow: data.recent.length ? "But while you're here" : "It's a brand new day", at: null, picture: <RoomPicture mood={moodOf(data)} px={1.5} /> };
         return (
-          <Well className="p-3">
-            <div className="flex justify-between gap-3">
-              <div className="flex min-w-0 flex-col justify-between">
-                <h2 className={`${chicago.className} leading-tight`} style={{ fontSize: "1.6rem" }}>{view.title}</h2>
-                <p>{view.eyebrow}</p>
-              </div>
-              <div className="shrink-0 self-start" style={{ border: `1px solid ${INK}` }}>{view.picture}</div>
+          <Well className="p-0">
+            {/* Trimmed to fit from the left, where the pictures are just wall. */}
+            <div className="relative flex justify-end overflow-hidden" style={{ borderBottom: `1px solid ${INK}`, background: "#111" }}>
+              {view.picture}
+              <h2 className={`${chicago.className} absolute left-3 top-3 leading-none`} style={{ fontSize: "1.35rem", color: "#fff", marginLeft: `${-inkInset(view.title)}em` }}>{view.title}</h2>
             </div>
-            <div className="mt-3">
-              {view.at ? <BigTime at={view.at} size="4.75rem" /> : <span className={`${chicago.className} leading-none`} style={{ fontSize: "4.75rem" }}>Hello.</span>}
+            {/* Just as tall as the picture. */}
+            <div className="flex flex-col justify-center gap-2 px-3" style={{ minHeight: (PICTURE_H / P) * 1.5 }}>
+              <p>{view.eyebrow}</p>
+              {view.at ? <BigTime at={view.at} size="4rem" /> : <span className={`${chicago.className} block leading-none`} style={{ fontSize: "4rem", marginLeft: `${-inkInset("Hello.")}em` }}>Hello.</span>}
             </div>
           </Well>
         );
@@ -92,8 +93,7 @@ export function AboutBabyApp() {
             <div className="flex items-center gap-3">
               <LeoMac mood={moodOf(data)} px={2} />
               <div className="min-w-0 flex-1">
-                <p className={chicago.className} style={{ fontSize: "1.2rem" }}>{s.lead}</p>
-                {s.since && <div className="mt-2"><BigTime at={s.since} size="2.75rem" /></div>}
+                <p className={`${chicago.className} leading-snug`} style={{ fontSize: "1.2rem", marginLeft: `${-inkInset(s.lead)}em` }}>{s.lead}{s.since && ` ${s.since.time} ${s.since.half}`}</p>
               </div>
             </div>
             <Progress value={s.progress} label={s.caption} />

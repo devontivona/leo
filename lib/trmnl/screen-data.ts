@@ -32,7 +32,7 @@ function assemble(today: EventDTO[], plan: DayPlanDTO | null, fresh: boolean, no
     state,
     recent: today.map(toScreenEvent),
     plan: asleep || !plan ? [] : plan.items.filter((p) => !hasLapsed(p, now)),
-    headline: asleep ? "Shut down for the night. Please do not press any keys." : (plan?.headline ?? ""),
+    headline: asleep ? "It is now safe to put your feet up." : (plan?.headline ?? ""),
     planStatus: asleep ? "fresh" : !plan ? "none" : fresh ? "fresh" : "stale",
   };
 }

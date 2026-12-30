@@ -26,8 +26,8 @@ function Art({ src, px = P }: { src: StaticImageData; px?: number }) {
   return <img src={src.src} alt="" width={src.width * px} height={src.height * px} style={{ display: "block", flex: "none", maxWidth: "none", imageRendering: "pixelated" }} />;
 }
 
-/** Side of a square picture, in px. */
-export const PICTURE = solids.width * P;
+/** Height of an Up Next picture on the panel, in px. They fill the window's width. */
+export const PICTURE_H = solids.height * P;
 
 // Diapers are never planned, so they have no picture of their own.
 const SCENES: Record<Exclude<Glyph, "diaper">, StaticImageData> = { bedtime, bottle, nap, nurse, solids };
@@ -42,6 +42,9 @@ export function Picture({ glyph, day, px }: { glyph: Glyph; day: boolean; px?: n
 export function RoomPicture({ mood, px }: { mood: "awake" | "asleep"; px?: number }) {
   return <Art src={mood === "asleep" ? roomAsleep : roomAwake} px={px} />;
 }
+
+/** Height of LeoMac on the panel, in px. */
+export const LEO_MAC_H = macAwake.height * P;
 
 /** Leo, as his own computer. */
 export function LeoMac({ mood, px }: { mood: "awake" | "asleep"; px?: number }) {

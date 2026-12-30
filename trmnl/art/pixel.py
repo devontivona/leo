@@ -24,8 +24,16 @@ class Scene:
         self.lit = np.zeros((h, w), bool)  # lit from within: ignores the room's light
         self.flat = {}
         self.rng = random.Random(seed)
+        self.ox = self.oy = 0
+
+    def origin(self, x, y):
+        """Everything drawn from here on is measured from this point."""
+        self.xx, self.yy = self.xx + self.ox - x, self.yy + self.oy - y
+        self.ox, self.oy = x, y
 
     def mask(self, kind, pts, width=1):
+        flat = [c for p in pts for c in p] if isinstance(pts[0], (tuple, list)) else list(pts)
+        pts = [c + (self.oy if i % 2 else self.ox) for i, c in enumerate(flat)]
         im = Image.new("1", (self.w, self.h))
         d = ImageDraw.Draw(im)
         d.line(pts, fill=1, width=width) if kind == "line" else getattr(d, kind)(pts, fill=1)
@@ -67,6 +75,7 @@ class Scene:
         return top + (bottom - top) * np.clip((self.yy - y0) / max(y1 - y0, 1), 0, 1)
 
     def dot(self, x, y, c):
+        x, y = x + self.ox, y + self.oy
         if 0 <= x < self.w and 0 <= y < self.h:
             self.flat[(int(x), int(y))] = c
 
@@ -87,10 +96,11 @@ class Scene:
         for _ in range((x1 - x0) * (y1 - y0) // 40):
             x, y = self.rng.randint(x0, x1), self.rng.randint(y0, y1)
             n, s = self.rng.randint(3, 11), self.rng.choice((-1, 1)) * amount
+            x, y = x + self.ox, y + self.oy
             if vertical:
-                self.sh[y:min(y + n, y1), x:x + 1] += s
+                self.sh[y:min(y + n, y1 + self.oy), x:x + 1] += s
             else:
-                self.sh[y:y + 1, x:min(x + n, x1)] += s
+                self.sh[y:y + 1, x:min(x + n, x1 + self.ox)] += s
 
     def outline(self):
         """Ink around everything painted, for things that stand on the desktop."""

@@ -95,7 +95,7 @@ export const FIXTURES: Record<string, ScreenData> = {
   asleep: {
     ...base, now: at("21:30"), state: { kind: "asleep", since: at("19:04") },
     recent: [...midday, ev("nap", "Nap", "57 min", "13:50", "14:47"), ev("bedtime", "Bedtime", "asleep…", "19:04", null)],
-    plan: [], headline: "Shut down for the night. Do not press any keys.",
+    plan: [], headline: "It is now safe to put your feet up.",
   },
   // Worst case for density: a long, chatty day.
   busy: {

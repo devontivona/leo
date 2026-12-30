@@ -13,7 +13,7 @@ import numpy as np
 from pixel import Scene
 
 OUT = Path(__file__).resolve().parents[2] / "app/components/trmnl/platinum/art"
-N = 84  # the square pictures
+W, H = 280, 92  # the pictures in Up Next, before `quiet` trims them to 86
 
 
 # --- Shared bits
@@ -69,8 +69,9 @@ def window(s, x0, y0, x1, y1, day=False, moon_at=None):
         moon(s, *moon_at)
     s_rng, w = s.rng, x1 - x0
     keep = s.mat.copy(), s.sh.copy(), s.lit.copy()
-    for i in range(5):
-        pine(s, x0 + int((i + .5) * w / 5) + s_rng.randint(-2, 2), y1 - 3, s_rng.randint(int(w * .3), int(w * .62)), "far" if day else "pine", snow=.35, sh=.5)
+    n, tall = max(5, w // 13), min(w, y1 - y0)
+    for i in range(n):
+        pine(s, x0 + int((i + .5) * w / n) + s_rng.randint(-2, 2), y1 - 3, s_rng.randint(int(tall * .3), int(tall * .62)), "far" if day else "pine", snow=.35, sh=.5)
     s.rect(x0, y1 - 4, x1, y1, "snow", .75 if day else .5)
     out = ~s.mask("rectangle", (x0, y0, x1, y1))
     s.mat[out], s.sh[out], s.lit[out] = keep[0][out], keep[1][out], keep[2][out]
@@ -121,25 +122,78 @@ def leo(s, cx, cy, asleep=False):
         s.stamp(x, cy + 7, "9.9.9\n.9.9.")
 
 
-# --- The square pictures
+# --- The pictures in Up Next. The title is set in white over the top left, so that corner is
+# just wall: the subject stands to the right, and anything on the left stays below y = 44.
+
+def quiet(s, amount=.7):
+    """Let the room fall dark behind the title, and trim to size."""
+    s.origin(0, 0)
+    s.light *= 1 - amount * np.clip((178 - s.xx) / 70, 0, 1) * np.clip((66 - s.yy) / 26, 0, 1)
+    return s.render().crop((0, 4, W, 90))
+
+
+def block(s, x, y, letter):
+    s.rect(x, y, x + 15, y + 15, "ink", 0)
+    s.rect(x + 1, y + 1, x + 14, y + 14, "wood", .95)
+    s.rect(x + 3, y + 3, x + 12, y + 12, "wood", .4)
+    s.stamp(x + 5, y + 4, {"L": "ff...\n" * 6 + "fffff\nfffff", "E": "fffff\nfffff\nff...\nffff.\nffff.\nff...\nfffff\nfffff", "O": ".fff.\nfffff\nff.ff\nff.ff\nff.ff\nff.ff\nfffff\n.fff."}[letter])
+
+
+def books(s, x, base):
+    """A stack of picture books, 38 wide."""
+    for i, (dx, w, h, mat, sh) in enumerate(((0, 38, 6, "cloth", .4), (3, 32, 5, "white", .8), (1, 34, 6, "metal", .45))):
+        y = base - 6 * (i + 1) - (i == 0)
+        s.rect(x + dx, y, x + dx + w, y + 6, "ink", 0)
+        s.rect(x + dx + 1, y + 1, x + dx + w - 1, y + 5, mat, sh)
+        s.rect(x + dx + 5, y + 1, x + dx + 7, y + 5, mat, sh * 1.8)
+
+
+def bear(s, x, base, lo=.5, hi=1.5):
+    """A teddy bear sitting on the floor, 26 x 32."""
+    y = base - 32
+    for bx in ((x + 3, y, x + 10, y + 7), (x + 15, y, x + 22, y + 7), (x + 4, y + 13, x + 21, y + 31), (x + 3, y + 2, x + 22, y + 17),
+               (x, y + 15, x + 6, y + 26), (x + 19, y + 15, x + 25, y + 26), (x - 2, y + 24, x + 9, y + 32), (x + 16, y + 24, x + 27, y + 32)):
+        s.oval(bx[0] - 1, bx[1] - 1, bx[2] + 1, bx[3] + 1, "ink", 0)
+        s.ball(*bx, "wood", lo, hi)
+    s.oval(x + 8, y + 9, x + 17, y + 16, "white", .8)
+    s.stamp(x + 7, y + 7, "00.......00\n00.......00\n....000....\n.....0.....\n...0.0.0...\n....0.0....")
+    for fx in (x, x + 18):
+        s.oval(fx + 1, y + 26, fx + 6, y + 31, "white", .7)
+
 
 def solids(day=False):
-    s = Scene(N, N, ambient=.62 if day else .42)
-    planks(s, 60)
-    window(s, 58, 12, 78, 40, day)
-    s.line([(33, 0), (33, 7)], "ink", 0, 1)
-    s.poly([(28, 7), (38, 7), (48, 17), (18, 17)], "metal", s.tube(18, 48, .35, 1))
-    s.rect(18, 17, 48, 18, "glow", 1, lit=True)
-    s.glow(33, 24, 30, .8, 40)
-    s.glow(36, 72, 50, .6, 16)
-    s.shaft([(20, 18), (46, 18), (74, 62), (-6, 62)], .22)
+    s = Scene(W, H, ambient=.62 if day else .42)
+    planks(s, 68)
+    window(s, 226, 14, 262, 46, day)
     # table and its cloth
-    s.rect(0, 60, N, N, "cloth", .5)
-    for y in range(60, N, 8):
-        for x in range(-8, N, 8):
+    s.rect(0, 68, W, H, "cloth", .5)
+    for y in range(68, H, 8):
+        for x in range(0, W, 8):
             if (x // 8 + y // 8) % 2:
                 s.rect(x, y, x + 7, y + 7, "cloth", .18)
-    s.rect(0, 59, N, 60, "white", .95)
+    s.rect(0, 67, W, 68, "white", .95)
+    # his mug
+    s.oval(54, 54, 68, 70, "ink", 0)
+    s.oval(55, 55, 67, 69, "white", .8)
+    s.oval(57, 58, 64, 66, "ink", 0)
+    s.rect(37, 50, 59, 75, "ink", 0)
+    s.rect(38, 51, 58, 74, "white", s.tube(38, 58, .5, 1.2))
+    s.rect(38, 55, 58, 57, "cloth", .2)
+    s.stamp(44, 61, "....0....\n...000...\n000000000\n.0000000.\n..00000..\n.000.000.\n.0.....0.")
+    s.oval(38, 48, 58, 53, "ink", 0)
+    s.oval(39, 49, 57, 52, "metal", .5)
+    # half a banana's worth of slices
+    for x, y in ((86, 72), (97, 75), (107, 71)):
+        s.oval(x - 1, y - 1, x + 10, y + 6, "ink", 0)
+        s.oval(x, y, x + 9, y + 5, "white", .95)
+        s.stamp(x + 3, y + 2, "8.8")
+    s.origin(150, 8)
+    s.line([(33, -8), (33, 3)], "ink", 0, 1)
+    s.poly([(28, 3), (38, 3), (48, 13), (18, 13)], "metal", s.tube(18, 48, .35, 1))
+    s.rect(18, 13, 48, 14, "glow", 1, lit=True)
+    s.glow(33, 24, 34, .8, 40)
+    s.glow(36, 72, 70, .6, 16)
+    s.shaft([(20, 14), (46, 14), (76, 62), (-8, 62)], .22)
     s.oval(12, 66, 66, 76, "ink", 0)
     # spoon standing in the bowl
     s.line([(50, 42), (66, 22)], "ink", 0, 5)
@@ -159,7 +213,7 @@ def solids(day=False):
     s.rect(26, 71, 46, 73, "metal", s.tube(26, 46, .2, .8))
     for x, y in ((23, 27), (31, 24), (39, 28)):
         s.stamp(x, y - 4, "..e.\n.e..\n.e..\n..e.\n...e\n...e\n..e.\n.e..")
-    return s.render()
+    return quiet(s, .35 if day else .7)
 
 
 def bottle_at(s, x, y, h=1.0):
@@ -184,38 +238,39 @@ def bottle_at(s, x, y, h=1.0):
 
 
 def bottle(day=False):
-    s = Scene(N, N, ambient=.62 if day else .44)
-    planks(s, 70)
-    window(s, 8, 8, 74, 58, day, None if day else (24, 21, 8))
-    snowfall(s, 16, (9, 9, 73, 54))
-    s.rect(0, 65, N, N, "wood", .7)
-    s.grain(0, 67, N - 1, N - 1, .2)
-    s.rect(0, 64, N, 65, "wood", 1.2)
-    s.line([(0, 76), (N, 76)], "ink", 0)
-    s.glow(40, 66, 38, .8, 26)
-    s.poly([(44, 74), (66, 74), (84, 81), (56, 81)], "ink", 0)
-    bottle_at(s, 38, 20)
-    # a wooden block for company
-    s.rect(11, 60, 26, 75, "ink", 0)
-    s.rect(12, 61, 25, 74, "wood", .95)
-    s.rect(14, 63, 23, 72, "wood", .5)
-    s.stamp(17, 64, "ff...\nff...\nff...\nff...\nff...\nff...\nfffff\nfffff")
-    return s.render()
+    s = Scene(W, H, ambient=.62 if day else .44)
+    planks(s, 78)
+    window(s, 164, 9, 262, 64, day, None if day else (186, 25, 9))
+    snowfall(s, 24, (165, 10, 261, 60))
+    s.rect(0, 73, W, H, "wood", .7)
+    s.grain(0, 75, W - 1, H - 1, .2)
+    s.rect(0, 72, W, 73, "wood", 1.2)
+    s.line([(0, 84), (W, 84)], "ink", 0)
+    s.glow(214, 74, 60, .8, 26)
+    s.poly([(212, 82), (234, 82), (254, 89), (224, 89)], "ink", 0)
+    bottle_at(s, 206, 28)
+    for x, letter in ((30, "L"), (48, "E"), (67, "O")):  # wooden blocks for company
+        block(s, x, 68, letter)
+    return quiet(s, .35 if day else .7)
 
 
 def nurse(day=False):
-    s = Scene(N, N, ambient=.55 if day else .3)
-    planks(s, 68)
-    window(s, 9, 10, 33, 42, day, None if day else (17, 19, 5))
-    s.rect(0, 68, N, N, "wood", .55)
-    s.grain(0, 69, N - 1, N - 1, .16)
-    for y in (73, 79):
-        s.line([(0, y), (N, y)], "ink", 0)
-    s.rect(0, 67, N, 68, "wood", .8)
+    s = Scene(W, H, ambient=.55 if day else .3)
+    planks(s, 76)
+    window(s, 142, 13, 176, 50, day, None if day else (151, 23, 5))
+    s.rect(0, 76, W, H, "wood", .55)
+    s.grain(0, 77, W - 1, H - 1, .16)
+    for y in (81, 87):
+        s.line([(0, y), (W, y)], "ink", 0)
+    s.rect(0, 75, W, 76, "wood", .8)
+    books(s, 24, 85)
+    bear(s, 74, 86)
+    s.origin(174, 8)
     # rug
-    s.oval(6, 70, 72, 82, "cloth", .3)
-    s.oval(10, 71, 68, 81, "cloth", .6)
-    s.oval(15, 73, 63, 79, "cloth", .35)
+    s.glow(-100, 74, 50, .35, 16)
+    s.oval(-14, 70, 92, 82, "cloth", .3)
+    s.oval(-10, 71, 88, 81, "cloth", .6)
+    s.oval(-5, 73, 83, 79, "cloth", .35)
     # lamp
     s.rect(71, 34, 72, 70, "metal", .9)
     s.oval(65, 69, 78, 73, "metal", .5)
@@ -242,7 +297,7 @@ def nurse(day=False):
         s.line([(20, y), (30, y)], "ink", 0)
     for x in (21, 64):
         s.rect(x, 70, x + 2, 73, "ink", 0)
-    return s.render()
+    return quiet(s, .35 if day else .7)
 
 
 def crib(s, x0, y0, x1, y1, sh=.9):
@@ -260,7 +315,7 @@ def crib(s, x0, y0, x1, y1, sh=.9):
         s.ball(x - 1, y0 - 10, x + 6, y0 - 3, "wood", .4, 1.3)
 
 
-def sleeper(s, cx, cy, lo, hi):
+def sleeper(s, cx, cy, lo, hi, foot):
     """Leo in his cot, on his back, face tipped our way, with the blanket pulled up."""
     s.oval(cx - 20, cy + 1, cx + 14, cy + 22, "ink", 0)
     s.oval(cx - 19, cy + 2, cx + 13, cy + 22, "white", s.shade(cx - 19, cy + 2, cx + 13, cy + 22, lo, hi * .9))
@@ -275,64 +330,69 @@ def sleeper(s, cx, cy, lo, hi):
     s.stamp(cx - 1, cy + 6, ".00.\n0..0\n.00.")
     for x in (cx - 9, cx + 6):
         s.stamp(x, cy + 4, "8.8\n.8.")
-    hill = s.mask("ellipse", (cx + 2, cy - 5, cx + 72, cy + 40)) & (s.xx < s.w - 6)
-    edge = s.mask("ellipse", (cx + 1, cy - 6, cx + 73, cy + 41)) & (s.xx < s.w - 6)
+    hill = s.mask("ellipse", (cx + 2, cy - 5, cx + 72, cy + 40)) & (s.xx < foot)
+    edge = s.mask("ellipse", (cx + 1, cy - 6, cx + 73, cy + 41)) & (s.xx < foot)
     s.put(edge & (s.yy > cy - 7) & (s.xx > cx + 11), "ink", 0)
     quilt = hill & (s.xx > cx + 12)
     s.put(quilt, "cloth", s.shade(cx + 2, cy - 5, cx + 60, cy + 36, lo, hi, -.3, -.8))
-    for x in range(cx + 18, s.w, 9):  # stitched squares
+    for x in range(cx + 18, foot, 9):  # stitched squares
         s.put(quilt & (abs(s.xx - x - (s.yy - cy) * .35) < .8), "cloth", lo * .4)
     s.put(quilt & (abs((s.yy - cy) - 6 - (s.xx - cx) * .04) < .8), "cloth", lo * .4)
 
 
 def nap():
-    s = Scene(N, N, ambient=.62)
-    s.rect(0, 0, N, 70, "wall", .72)
-    for y in range(4, 68, 10):  # wallpaper stars
-        for x in range((y // 10 % 2) * 7 + 3, N, 14):
-            s.stamp(x, y, ".4.\n4.4\n.4.")
-    s.rect(0, 70, N, N, "wood", .6)
-    s.grain(0, 71, N - 1, N - 1, .16)
-    s.line([(0, 70), (N, 70)], "ink", 0)
+    s = Scene(W, H, ambient=.62)
+    s.rect(0, 0, W, 78, "wall", .72)
+    for y in range(6, 76, 10):  # wallpaper stars
+        for x in range((y // 10 % 2) * 7 + 3, W, 14):
+            if x > 150 or y > 44:
+                s.stamp(x, y, ".4.\n4.4\n.4.")
+    s.rect(0, 78, W, H, "wood", .6)
+    s.grain(0, 79, W - 1, H - 1, .16)
+    s.line([(0, 78), (W, 78)], "ink", 0)
+    bear(s, 40, 87)
     # drawn curtains with the afternoon leaking round them
-    s.rect(6, 7, 48, 44, "glow", 1, lit=True)
-    for a, b in ((3, 25), (29, 51)):
+    s.origin(150, 6)
+    s.rect(6, 7, 54, 48, "glow", 1, lit=True)
+    for a, b in ((3, 28), (32, 57)):
         for x in range(a, b):
-            s.rect(x, 6, x, 47 + (x % 4 == 0), "cloth", .34 + .3 * math.sin(x * 1.05))
-    s.rect(1, 3, 53, 5, "wood", .9)
-    s.line([(1, 6), (53, 6)], "ink", 0)
-    s.shaft([(25, 8), (29, 8), (72, 84), (30, 84)], .3)
-    s.glow(27, 26, 26, .5)
+            s.rect(x, 6, x, 51 + (x % 4 == 0), "cloth", .34 + .3 * math.sin(x * 1.05))
+    s.rect(1, 3, 59, 5, "wood", .9)
+    s.line([(1, 6), (59, 6)], "ink", 0)
+    s.shaft([(28, 8), (32, 8), (92, 86), (30, 86)], .3)
+    s.glow(30, 26, 34, .5)
     # mobile
-    s.line([(66, 0), (66, 9)], "ink", 0)
-    s.line([(54, 10), (78, 10)], "ink", 0)
-    for x, y, a in ((54, 17, "..f..\n.fff.\nfffff\n.fff.\n.f.f."), (65, 21, ".ff.\nff..\nff..\n.fff"), (76, 16, "..f..\n.fff.\nfffff\n.fff.\n.f.f.")):
-        s.line([(x + (0 if x != 65 else 1), 10), (x + (0 if x != 65 else 1), y)], "ink", 0)
+    s.line([(92, -6), (92, 9)], "ink", 0)
+    s.line([(76, 10), (108, 10)], "ink", 0)
+    for x, y, a in ((76, 17, "..f..\n.fff.\nfffff\n.fff.\n.f.f."), (91, 23, ".ff.\nff..\nff..\n.fff"), (108, 16, "..f..\n.fff.\nfffff\n.fff.\n.f.f.")):
+        s.line([(x + (x == 91), 10), (x + (x == 91), y)], "ink", 0)
         s.stamp(x - 2, y, a)
-    sleeper(s, 27, 53, .45, 1.05)
-    crib(s, 5, 63, 79, 82, .8)
-    return s.render()
+    sleeper(s, 30, 55, .45, 1.05, 108)
+    crib(s, 5, 65, 112, 84, .8)
+    return quiet(s, .4)
 
 
 def bedtime():
-    s = Scene(N, N, ambient=.28, seed=5)
-    planks(s, 70, 14)
-    window(s, 16, 7, 66, 50, moon_at=(48, 22, 10))
-    for x, y in ((21, 12), (29, 22), (35, 11), (24, 30), (60, 10), (61, 30)):
+    s = Scene(W, H, ambient=.28, seed=5)
+    planks(s, 78, 14)
+    window(s, 166, 9, 252, 57, moon_at=(230, 25, 10))
+    for x, y in ((172, 14), (184, 26), (194, 13), (176, 34), (206, 22), (246, 12), (214, 12)):
         s.dot(x, y, "f")
-    s.rect(0, 70, N, N, "wood", .5)
-    s.grain(0, 71, N - 1, N - 1, .16)
-    s.line([(0, 70), (N, 70)], "ink", 0)
-    s.shaft([(18, 50), (66, 50), (84, 84), (4, 84)], .16)
-    s.glow(42, 48, 34, .3)
-    # curtains
-    for x in range(13):
-        for xx in (x, N - 1 - x):
-            s.rect(xx, 3, xx, 60 + (x % 4 == 0), "cloth", .9 + .6 * math.sin(x * 1.3))
-    s.rect(0, 1, N, 3, "wood", 1.5)
-    sleeper(s, 32, 55, .8, 2.0)
-    crib(s, 10, 65, 80, 84, 1.3)
-    return s.render()
+    s.rect(0, 78, W, H, "wood", .5)
+    s.grain(0, 79, W - 1, H - 1, .16)
+    s.line([(0, 78), (W, 78)], "ink", 0)
+    s.shaft([(166, 58), (252, 58), (270, 92), (150, 92)], .16)
+    s.glow(210, 56, 50, .3)
+    s.glow(60, 80, 60, .5, 18)
+    books(s, 24, 87)
+    bear(s, 74, 88)
+    for x in range(16):  # curtains
+        for xx in (148 + x, 270 - x):
+            s.rect(xx, 8, xx, 68 + (x % 4 == 0), "cloth", .9 + .6 * math.sin(x * 1.3))
+    s.rect(145, 6, 273, 8, "wood", 1.5)
+    sleeper(s, 186, 61, .8, 2.0, 258)
+    crib(s, 162, 71, 262, 90, 1.3)
+    return quiet(s, .5)
 
 
 # --- Leo, as his own computer
@@ -371,17 +431,19 @@ def mac(asleep):
 
 def room(asleep):
     """His computer on the desk in his room, for when there's no plan to picture."""
-    s = Scene(N, N, ambient=.3 if asleep else .55)
-    planks(s, 74)
-    s.glow(42, 34, 40, .35 if asleep else .55)
-    s.rect(0, 74, N, N, "wood", .8)
-    s.grain(0, 76, N - 1, N - 1, .18)
-    s.rect(0, 73, N, 74, "wood", 1.3)
-    s.line([(0, 75), (N, 75)], "ink", 0)
-    s.oval(6, 75, 80, 82, "ink", 0)
-    im = s.render().convert("L")
+    s = Scene(W, H, ambient=.3 if asleep else .55)
+    planks(s, 82)
+    s.glow(210, 42, 50, .35 if asleep else .55, 40)
+    s.rect(0, 82, W, H, "wood", .8)
+    s.grain(0, 84, W - 1, H - 1, .18)
+    s.rect(0, 81, W, 82, "wood", 1.3)
+    s.line([(0, 83), (W, 83)], "ink", 0)
+    books(s, 30, 86)
+    bear(s, 80, 87)
+    s.oval(174, 83, 248, 90, "ink", 0)
+    im = quiet(s, .7 if asleep else .4).convert("L")
     computer = mac(asleep)
-    im.paste(computer.getchannel(0), (10, 8), computer.getchannel(1))
+    im.paste(computer.getchannel(0), (178, 12), computer.getchannel(1))
     return im
 
 
@@ -397,27 +459,75 @@ def ridge(s, base, amp, seed, mat, sh, trees=0, size=(10, 20), snow=.4, side=1):
     return top
 
 
-def house(s, x, y):
-    """The house from Leo's Adventure, one light on. (x, y) is the middle of the doorstep."""
-    s.rect(x - 34, y - 30, x + 34, y, "wall", .5)
-    for yy in range(y - 28, y, 4):
-        s.line([(x - 34, yy), (x + 34, yy)], "ink", 0)
-    s.rect(x + 14, y - 66, x + 22, y - 40, "wall", .7)
-    s.rect(x + 12, y - 68, x + 24, y - 66, "snow", .9)
-    s.poly([(x - 42, y - 29), (x - 16, y - 54), (x + 24, y - 54), (x + 42, y - 29)], "snow", s.shade(x - 42, y - 60, x + 42, y - 24, .35, 1, .5, -.5))
-    s.line([(x - 42, y - 28), (x + 42, y - 28)], "ink", 0, 2)
-    s.poly([(x - 24, y - 28), (x - 8, y - 48), (x + 8, y - 28)], "wall", .45)
-    s.line([(x - 27, y - 28), (x - 8, y - 50), (x + 11, y - 28)], "snow", 1, 3)
-    for wx, wy, on in ((x - 8, y - 38, True), (x - 24, y - 20, False), (x + 22, y - 20, False)):
-        s.rect(wx - 6, wy - 1, wx + 6, wy + 12, "ink", 0)
-        s.rect(wx - 5, wy, wx + 5, wy + 11, "glow" if on else "sky", 1 if on else .6, lit=True)
-        s.line([(wx, wy), (wx, wy + 11)], "ink", 0)
-        s.line([(wx - 5, wy + 5), (wx + 5, wy + 5)], "ink", 0)
-        s.rect(wx - 7, wy + 12, wx + 7, wy + 13, "snow", .9)
-    s.rect(x - 5, y - 19, x + 5, y, "ink", 0)
-    s.rect(x - 4, y - 18, x + 4, y, "wood", .5)
-    s.dot(x + 2, y - 9, "f")
-    s.rect(x - 8, y, x + 8, y + 2, "snow", .9)
+def house(s, px, g):
+    """The A-frame from Leo's Adventure's title screen (tools/assets/title.py there), measure for measure:
+    low wing, wreath on the door, snowed-in wagon. Here one light is on, up in the loft.
+    `px` is the middle of the A-frame and `g` the ground."""
+    X, Y = px - 166, g - 142  # from the game's coordinates
+    at = lambda pts: [(x + X, y + Y) for x, y in pts]
+    rect = lambda x0, y0, x1, y1, *a, **k: s.rect(x0 + X, y0 + Y, x1 + X, y1 + Y, *a, **k)
+    line = lambda pts, *a, **k: s.line(at(pts), *a, **k)
+    poly = lambda pts, *a, **k: s.poly(at(pts), *a, **k)
+
+    # low wing
+    rect(70, 124, 132, 142, "wall", .72)
+    for y in range(126, 142, 3):
+        line([(70, y), (132, y)], "wall", .3)
+    poly([(78, 107), (150, 107), (150, 124), (66, 124)], "snow", s.fade(107 + Y, 124 + Y, .85, .55))
+    poly([(66, 124), (150, 124), (150, 126), (66, 126)], "ink", 0)
+    line([(78, 107), (150, 107)], "snow", 1)
+    rect(84, 98, 91, 110, "wall", .8)
+    for y in (101, 105):
+        line([(84, y), (91, y)], "ink", 0)
+    rect(83, 96, 92, 98, "snow", 1)
+    for x in (76, 95, 114):
+        rect(x, 128, x + 12, 138, "ink", 0)
+        rect(x + 1, 129, x + 11, 137, "sky", .7)
+        line([(x + 6, 129), (x + 6, 137)], "ink", 0)
+        line([(x + 2, 135), (x + 4, 130)], "snow", .5)
+        line([(x - 1, 139), (x + 13, 139)], "snow", .95)
+
+    # A-frame
+    peak, hw = 97, 50
+    slope = (142 - peak) / hw
+    poly([(166, peak), (166 + hw, 142), (166 - hw, 142)], "wall", .8)
+    boards = s.mat == s.names.index("wall")
+    for x in range(166 - hw, 166 + hw, 5):
+        s.put(s.mask("line", at([(x, peak), (x, 142)])) & boards & (np.abs(s.xx - px) * slope < s.yy - peak - Y), "wall", .3)
+    for d in (-1, 1):  # deep snowy roof edge with its shadow
+        poly([(166, peak + 6), (166 + d * (hw - 5), 142), (166 + d * hw, 142), (166, peak)], "ink", 0)
+        poly([(166, peak - 5), (166 + d * (hw + 8), 142), (166 + d * (hw + 1), 142), (166, peak + 2)], "snow", .72 if d < 0 else .92)
+        line([(166, peak - 5), (166 + d * (hw + 8), 142)], "snow", .95 if d < 0 else 1)
+    rect(154, 109, 177, 128, "ink", 0)
+    rect(156, 111, 175, 126, "glow", 1, lit=True)
+    line([(165, 111), (165, 126)], "ink", 0, 2)
+    line([(156, 118), (175, 118)], "ink", 0)
+    rect(153, 128, 178, 129, "snow", 1)
+    # door, wreath and side lights
+    rect(159, 131, 172, 142, "ink", 0)
+    rect(161, 132, 170, 142, "wood", .5)
+    for x, y in ((-2, 134), (-1, 133), (0, 133), (1, 134), (1, 135), (0, 136), (-1, 136), (-2, 135)):
+        s.dot(166 + x + X, y + Y, "1")
+    s.dot(169 + X, 139 + Y, "f")
+    for x in (146, 186):
+        rect(x - 6, 132, x + 5, 141, "ink", 0)
+        rect(x - 5, 133, x + 4, 140, "sky", .7)
+        line([(x - 4, 139), (x - 1, 134)], "snow", .5)
+
+    # snowed-in station wagon with wood sides
+    poly([(27, 139), (27, 133), (36, 132), (66, 132), (66, 139)], "wood", .55)
+    rect(27, 133, 66, 133, "ink", 0)
+    rect(27, 137, 66, 137, "wood", .9)
+    poly([(36, 132), (41, 126), (63, 126), (66, 132)], "ink", 0)
+    for pts in ([(38, 131), (42, 127), (48, 127), (48, 131)], [(50, 131), (50, 127), (56, 127), (56, 131)], [(58, 131), (58, 127), (62, 127), (64, 131)]):
+        poly(pts, "sky", .95)
+    poly([(39, 126), (42, 122), (61, 122), (65, 126)], "snow", .85)
+    line([(42, 122), (61, 122)], "snow", 1)
+    poly([(26, 132), (28, 129), (36, 129), (38, 132)], "snow", .85)
+    rect(26, 134, 27, 135, "snow", 1)
+    for x in (31, 55):
+        s.oval(x + X, 135 + Y, x + 7 + X, 142 + Y, "ink", 0)
+        rect(x + 3, 138, x + 4, 139, "snow", .9)
 
 
 def night():
@@ -436,19 +546,20 @@ def night():
     ridge(s, 292, 9, 1.0, "far", s.fade(270, 330, .75, .3), trees=90, size=(9, 17), snow=0)
     ridge(s, 312, 7, 3.1, "snow", s.fade(296, 350, .42, .15), trees=60, size=(16, 30), snow=.45)
     hill = ridge(s, 334, 8, 5.2, "snow", s.fade(316, 400, .8, .4), trees=0)
-    hx = 452
-    hy = int(hill[hx]) + 6
-    for x, h in ((372, 58), (390, 74), (520, 82), (546, 60), (566, 92), (602, 70), (352, 44), (24, 84), (52, 62), (84, 92), (118, 54), (150, 40)):
-        pine(s, x, int(hill[x]) + 5, h, "pine", .5, .5)
+    hx, hy = 476, 328
+    for x, h in ((346, 66), (372, 78), (398, 60), (424, 70), (532, 88), (556, 64), (578, 96), (606, 74), (24, 84), (52, 62), (84, 92), (118, 54), (150, 40)):
+        pine(s, x, int(hill[x]) + 2, h, "pine", .5, .5)
+    yard = hy + 1.5 * np.sin(s.xx / 23) + 1.2 * np.sin(s.xx / 9 + 2) + np.clip(310 - s.xx, 0, 400) * .12
     house(s, hx, hy)
-    # light on the snow, smoke, footpath
-    s.put(s.mask("polygon", [(hx - 12, hy + 4), (hx + 8, hy + 4), (hx + 26, hy + 34), (hx - 44, hy + 34)]) & (s.mat == s.names.index("snow")), "snow", s.fade(hy, hy + 36, 1, .7))
+    drift = (s.yy >= yard) & (s.xx > 250)
+    s.put(drift, "snow", s.fade(hy, 400, .85, .4))
+    s.put(drift & (s.yy < yard + 1), "snow", 1)
+    # light on the snow, and smoke from the wing's chimney
+    s.put(s.mask("polygon", [(hx - 10, hy + 3), (hx + 9, hy + 3), (hx + 26, hy + 34), (hx - 30, hy + 34)]) & (s.mat == s.names.index("snow")), "snow", s.fade(hy, hy + 36, 1, .7))
     for i in range(46):
         t = i / 45
-        x, y, q = hx + 18 + 26 * t + 7 * math.sin(i / 6), hy - 71 - i * 1.7, 2 + 5 * t
+        x, y, q = hx - 78 - 22 * t + 6 * math.sin(i / 6), hy - 49 - i * 1.7, 2 + 5 * t
         s.put(s.mask("ellipse", (x - q, y - q * .7, x + q, y + q * .7)) & ((s.xx + s.yy) % 2 == 0), "snow", .55 - .3 * t)
-    for i, (x, y) in enumerate((x, hy + 10 + int((hx - x) * .13)) for x in range(hx - 6, 190, -9)):
-        s.stamp(x, y + (i % 2) * 3, "44\n.4")
     snowfall(s, 170, (0, 0, 623, 460))
     return s.render()
 

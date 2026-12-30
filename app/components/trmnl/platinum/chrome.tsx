@@ -15,6 +15,8 @@ export const SUNKEN = `inset ${P}px ${P}px 0 ${SHADE}, inset ${-P}px ${-P}px 0 $
 
 export const TITLE_BAR = 66; // 22 Mac pixels, as on the real thing
 export const FRAME = 15; // platinum border around a window's content
+export const CHROME = 84; // a window's frame and title bar, top and bottom
+export const PAD = 18; // inside a dialog, on all four sides
 
 /** Chicago text. Keep `size` a multiple of 12 so its pixels stay crisp. */
 export function Chi({ size, children, style }: { size: number; children: ReactNode; style?: CSSProperties }) {
@@ -24,6 +26,12 @@ export function Chi({ size, children, style }: { size: number; children: ReactNo
     </span>
   );
 }
+
+/**
+ * Blank space Chicago leaves left of a word, in em: 1/12 for every glyph except "1",
+ * which has 2/12. Pull text left by this much to line up what you can actually see.
+ */
+export const inkInset = (text: string) => (text.startsWith("1") ? 2 : 1) / 12;
 
 function TitleBox({ kind }: { kind: "close" | "zoom" | "shade" }) {
   return (

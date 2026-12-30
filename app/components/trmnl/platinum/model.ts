@@ -69,7 +69,7 @@ export function statusOf(d: ScreenData): Status {
   if (!sleep || !d.state.since) return { lead, since, caption: "Time until my next nap: still calculating.", progress: null };
   const from = ms(d.state.since);
   const progress = Math.min(1, Math.max(0, (ms(d.now) - from) / Math.max(1, ms(sleep.startAt) - from)));
-  return { lead, since, progress, caption: `Getting sleepy: ${Math.round(progress * 100)}% complete` };
+  return { lead, since, progress, caption: `${Math.round(progress * 100)}% sleepy` };
 }
 
 export function headlineOf(d: ScreenData): string {
