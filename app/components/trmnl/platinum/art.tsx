@@ -12,6 +12,8 @@ import nap from "./art/nap.png";
 import night from "./art/night.png";
 import nurse from "./art/nurse.png";
 import nurseDay from "./art/nurse-day.png";
+import roomAsleep from "./art/room-asleep.png";
+import roomAwake from "./art/room-awake.png";
 import solids from "./art/solids.png";
 import solidsDay from "./art/solids-day.png";
 import { P } from "./chrome";
@@ -33,6 +35,11 @@ const BY_DAY: Partial<typeof SCENES> = { bottle: bottleDay, nurse: nurseDay, sol
 export function Picture({ glyph, day }: { glyph: Glyph; day: boolean }) {
   const scene = glyph === "diaper" ? "nap" : glyph;
   return <Art src={(day && BY_DAY[scene]) || SCENES[scene]} />;
+}
+
+/** The same size, for when there's no plan: his computer in his room. */
+export function RoomPicture({ mood }: { mood: "awake" | "asleep" }) {
+  return <Art src={mood === "asleep" ? roomAsleep : roomAwake} />;
 }
 
 /** Leo, as his own computer. */

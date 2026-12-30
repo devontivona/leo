@@ -1,8 +1,9 @@
 // Leo's desktop while he's up or napping: what's next, how he is, what he has
 // to say, and the day as one list.
+import type { ReactNode } from "react";
 import { clock } from "@/lib/trmnl/time";
 import { SCREEN_HEIGHT as H, SCREEN_WIDTH as W, type PlanItem, type ScreenData, type ScreenEvent } from "@/lib/trmnl/types";
-import { LeoMac, Morning, Picture, PICTURE } from "./art";
+import { LeoMac, Morning, Picture, PICTURE, RoomPicture } from "./art";
 import { Chi, INK, MenuBar, P, PAPER, Progress, Win, type Box } from "./chrome";
 import { glyphFor, Tile } from "./icons";
 import { headlineOf, heroOf, isDaytime, presumedNap, split, statusOf, tally, type Clock } from "./model";
@@ -56,38 +57,40 @@ function Ink({ size, left, right, baseline, maxWidth, children }: { size: number
 
 function HeroWindow({ data }: { data: ScreenData }) {
   const hero = heroOf(data);
-  const inner = LEFT_W - 36;
-  const HERO_H = HERO.h - 90; // inside the frame and title bar
   if (!hero) {
-    return (
-      <Win title="Welcome" box={HERO} paper>
-        <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 54 }}>
-          <LeoMac mood={data.state.kind === "awake" ? "awake" : "asleep"} />
-          <div>
-            <Chi size={144} style={{ display: "block" }}>Hello.</Chi>
-            <p style={{ margin: "30px 0 0", fontSize: 48, lineHeight: "60px", width: 480 }}>
-              {data.recent.length ? "No plan yet. I'll let you know what I decide." : "It's a brand new day and I have no plans."}
-            </p>
-          </div>
-        </div>
-      </Win>
-    );
+    const mood = data.state.kind === "awake" ? "awake" : "asleep";
+    const eyebrow = data.recent.length ? "But while you're here" : "It's a brand new day";
+    return <HeroLayout label="Up Next" title="No plan" eyebrow={eyebrow} picture={<RoomPicture mood={mood} />} big="Hello." size={264} />;
   }
-  // Title, eyebrow and time share one left edge. The picture sits opposite, and
-  // AM/PM ends on the picture's right edge.
   const { item, label, eyebrow, at } = hero;
+  const long = at.time.length > 4;
+  return (
+    <HeroLayout
+      label={label} title={item.title} eyebrow={eyebrow} big={at.time} size={long ? 240 : 264} corner={at.half} cornerSize={long ? 60 : 72}
+      picture={<Picture glyph={glyphFor(item)} day={isDaytime(item.startAt, data.timeZone)} />}
+    />
+  );
+}
+
+/**
+ * Title, eyebrow and the big line share one left edge. The picture sits opposite,
+ * and the corner text (AM/PM) ends on the picture's right edge.
+ */
+function HeroLayout({ label, title, eyebrow, picture, big, size, corner, cornerSize = 72 }: {
+  label: string; title: string; eyebrow: string; picture: ReactNode; big: string; size: number; corner?: string; cornerSize?: number;
+}) {
   const M = 24;
+  const bottom = HERO.h - 90 - M; // less the frame and title bar
   const side = PICTURE + 2 * P;
-  const textW = inner - 2 * M - side - 30;
-  const size = at.time.length > 4 ? 240 : 264;
-  const title = fit(item.title, textW, [120, 96, 72, 60, 48, 36], 0.68);
+  const textW = LEFT_W - 36 - 2 * M - side - 30;
+  const titleSize = fit(title, textW, [120, 96, 72, 60, 48, 36], 0.68);
   return (
     <Win title={label} box={HERO} paper>
-      <Ink size={title} left={M} baseline={M + Math.round(title * 0.75)} maxWidth={textW}>{item.title}</Ink>
+      <Ink size={titleSize} left={M} baseline={M + Math.round(titleSize * 0.75)} maxWidth={textW}>{title}</Ink>
       <Ink size={36} left={M} baseline={M + side}>{eyebrow}</Ink>
-      <div style={{ position: "absolute", right: M, top: M, padding: P, background: INK }}><Picture glyph={glyphFor(item)} day={isDaytime(item.startAt, data.timeZone)} /></div>
-      <Ink size={size} left={M} baseline={HERO_H - M}>{at.time}</Ink>
-      <Ink size={at.time.length > 4 ? 60 : 72} right={M} baseline={HERO_H - M}>{at.half}</Ink>
+      <div style={{ position: "absolute", right: M, top: M, padding: P, background: INK }}>{picture}</div>
+      <Ink size={size} left={M} baseline={bottom}>{big}</Ink>
+      {corner && <Ink size={cornerSize} right={M} baseline={bottom}>{corner}</Ink>}
     </Win>
   );
 }

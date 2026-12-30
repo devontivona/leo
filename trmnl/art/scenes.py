@@ -369,6 +369,22 @@ def mac(asleep):
     return s.render()
 
 
+def room(asleep):
+    """His computer on the desk in his room, for when there's no plan to picture."""
+    s = Scene(N, N, ambient=.3 if asleep else .55)
+    planks(s, 74)
+    s.glow(42, 34, 40, .35 if asleep else .55)
+    s.rect(0, 74, N, N, "wood", .8)
+    s.grain(0, 76, N - 1, N - 1, .18)
+    s.rect(0, 73, N, 74, "wood", 1.3)
+    s.line([(0, 75), (N, 75)], "ink", 0)
+    s.oval(6, 75, 80, 82, "ink", 0)
+    im = s.render().convert("L")
+    computer = mac(asleep)
+    im.paste(computer.getchannel(0), (10, 8), computer.getchannel(1))
+    return im
+
+
 # --- Landscapes
 
 def ridge(s, base, amp, seed, mat, sh, trees=0, size=(10, 20), snow=.4, side=1):
@@ -462,7 +478,7 @@ def morning():
 
 
 ART = {"solids-day": lambda: solids(True), "bottle-day": lambda: bottle(True), "nurse-day": lambda: nurse(True), "solids": solids, "bottle": bottle, "nurse": nurse, "nap": nap, "bedtime": bedtime, "mac-awake": lambda: mac(False),
-       "mac-asleep": lambda: mac(True), "night": night, "morning": morning}
+       "mac-asleep": lambda: mac(True), "room-awake": lambda: room(False), "room-asleep": lambda: room(True), "night": night, "morning": morning}
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
