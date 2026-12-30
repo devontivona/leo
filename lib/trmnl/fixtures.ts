@@ -163,6 +163,10 @@ export const FIXTURES: Record<string, ScreenData> = {
     plan: [pl("nap", "Nap 2", "About an hour", "13:45", "14:45"), pl("feed", "Bottle", "6 oz", "15:00"), ...evening],
     headline: "Nap 2 is next. I will be protesting it as usual.",
   },
+  "napping-no-plan": {
+    ...base, now: at("14:20"), state: { kind: "napping", since: at("13:50") }, recent: [...midday, ev("nap", "Nap", "napping…", "13:50", null)],
+    plan: [], headline: "", planStatus: "none",
+  },
   "no-plan": { ...base, now: at("13:20"), state: { kind: "awake", since: at("10:40") }, recent: midday, plan: [], headline: "", planStatus: "none" },
   // The AI has never produced a plan, or nothing is logged yet.
   empty: { ...base, now: at("06:50"), state: { kind: "awake", since: null }, recent: [], plan: [], headline: "", planStatus: "none" },

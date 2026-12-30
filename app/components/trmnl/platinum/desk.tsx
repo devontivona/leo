@@ -6,7 +6,7 @@ import { SCREEN_HEIGHT as H, SCREEN_WIDTH as W, type PlanItem, type ScreenData, 
 import { LeoMac, Morning, Picture, PICTURE, RoomPicture } from "./art";
 import { Chi, INK, MenuBar, P, PAPER, Progress, Win, type Box } from "./chrome";
 import { glyphFor, Tile } from "./icons";
-import { headlineOf, heroOf, isDaytime, presumedNap, split, statusOf, tally, type Clock } from "./model";
+import { headlineOf, heroOf, isDaytime, presumedNap, presumedUp, split, statusOf, tally, type Clock } from "./model";
 
 const GAP = 30;
 const TOP = 66 + GAP;
@@ -113,7 +113,7 @@ function StateWindow({ data }: { data: ScreenData }) {
 
 function SaysWindow({ data }: { data: ScreenData }) {
   const text = headlineOf(data);
-  const awake = data.state.kind === "awake" && !presumedNap(data);
+  const awake = data.state.kind === "awake" && (!presumedNap(data) || presumedUp(data));
   const alone = data.plan.length > 0; // otherwise he's already in the window above
   return (
     <Win title="A Message From Leo" box={SAYS}>

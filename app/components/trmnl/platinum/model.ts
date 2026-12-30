@@ -30,14 +30,20 @@ export function presumedNap(d: ScreenData): PlanItem | null {
   return d.state.kind === "awake" && p && p.kind === "nap" && ms(p.startAt) <= ms(d.now) ? p : null;
 }
 
+/** The presumed nap's planned end has passed, so he's probably up again. */
+export function presumedUp(d: ScreenData): boolean {
+  const nap = presumedNap(d);
+  return Boolean(nap?.endAt && ms(nap.endAt) <= ms(d.now));
+}
+
 export function heroOf(d: ScreenData): Hero | null {
   const item = d.plan[0];
   if (!item) return null;
   const tz = d.timeZone;
   const asleep = presumedNap(d);
   if (asleep?.endAt) {
-    const over = ms(asleep.endAt) <= ms(d.now);
-    return { item, label: "On Now, Probably", eyebrow: over ? "Expected up at" : "Waking up around", at: split(asleep.endAt, tz) };
+    const over = presumedUp(d);
+    return { item, label: over ? "All Done, Probably" : "On Now, Probably", eyebrow: over ? "Expected up at" : "Waking up around", at: split(asleep.endAt, tz) };
   }
   const due = ms(item.startAt) <= ms(d.now);
   // "6 oz, served around": how much to warm up is the useful part of a bottle.
@@ -53,7 +59,7 @@ export function statusOf(d: ScreenData): Status {
   const since = d.state.since ? split(d.state.since, tz) : null;
   const guess = presumedNap(d);
   if (guess) {
-    const over = guess.endAt !== null && ms(guess.endAt) <= ms(d.now);
+    const over = presumedUp(d);
     return { lead: over ? "Probably just woke up" : "Probably asleep", since: null, caption: "I file my nap reports afterwards.", progress: null };
   }
   if (d.state.kind === "napping") return { lead: since ? "Napping since" : "Napping", since, caption: "Time remaining: that's up to me.", progress: null };

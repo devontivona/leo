@@ -308,6 +308,7 @@ function describe(dto) {
 }
 
 function confirm(dto) {
+  if (dto.type === "sleep" && dto.endAt === null) return ok(`✓ Nap started — ${clockTime(dto.startAt)}. \`leo wake\` ends it.`);
   const dur = durationMin(dto);
   const when = clockTime(dto.startAt);
   const tail = dur ? `, ${dur} min` : "";
@@ -350,6 +351,13 @@ async function createTimed(type, flags) {
 
   const note = noteOption(flags);
   const sql = getSql();
+  if (type === "sleep") {
+    // The same nap, started live and then logged again whole, would count twice.
+    const nap = await openEvent("sleep");
+    if (nap && end > new Date(nap.start_at)) {
+      fail(`a nap is already running, since ${clockTime(iso(nap.start_at))}. End it with \`leo wake\`.`);
+    }
+  }
   const rows = await sql`
     insert into events (type, start_at, end_at, fed_left, fed_right, fed_bottle, bottle_ml, fed_solid, solid_tsp, note)
     values (
@@ -376,9 +384,30 @@ async function startOpen(type, flags) {
     `;
     return rowToDTO(rows[0]);
   } catch (e) {
-    if (isUniqueViolation(e)) fail(`a ${type} is already running — close it first.`);
+    if (isUniqueViolation(e)) fail(`a ${type === "sleep" ? "nap" : type} is already running — close it first.`);
     throw e;
   }
+}
+
+async function openEvent(type) {
+  const rows = await getSql()`
+    select * from events where type = ${type} and end_at is null order by start_at desc limit 1
+  `;
+  return rows[0] ?? null;
+}
+
+/** Start a nap whose end isn't known yet. `leo wake` ends it. */
+async function startNap(flags) {
+  if (flags.for !== undefined) fail("--start is for a nap that isn't over yet, so it can't take --for");
+  if (await openEvent("bedtime")) fail("bedtime is still running — end it with `leo wake` first.");
+  return startOpen("sleep", flags);
+}
+
+/** End whichever sleep is running: the nap if there is one, else the night. */
+async function wake(flags) {
+  if (await openEvent("sleep")) return closeOpen("sleep", flags);
+  if (await openEvent("bedtime")) return closeOpen("bedtime", flags);
+  fail("no nap or bedtime is currently running.");
 }
 
 function isUniqueViolation(e) {
@@ -396,7 +425,7 @@ async function closeOpen(type, flags) {
   if (!open.length) fail(`no ${type} is currently running.`);
   const end = resolveStart(flags);
   if (end < new Date(open[0].start_at)) {
-    fail(`that end time is before the ${type} started — check --at/--ago.`);
+    fail(`that end time is before the ${type === "sleep" ? "nap" : type} started — check --at/--ago.`);
   }
   const rows = await sql`
     update events set end_at = ${end.toISOString()} where id = ${open[0].id} returning *
@@ -653,9 +682,9 @@ Usage: leo <command> [options]
 
 Logging (happens "now" by default):
   feed     Log a feed.    --left  --right  --bottle  --ml <n>  --solid  --tbsp <n> (or --tsp)
-  nap      Log a nap (daytime sleep).
+  nap      Log a finished nap (daytime sleep).    --start  he just fell asleep; leo wake ends it
   bedtime  Mark bedtime (opens an overnight sleep, no end time yet).
-  wake     Close out overnight sleep with a wake time. --at/--ago = wake time.
+  wake     End the running nap, or the night. --at/--ago = wake time.
   pee      Log a wet diaper.
   poop     Log a dirty diaper.    --wet  (also wet)
   diaper   Log a diaper.    --pee  --poo   (neither = a dry change)
@@ -693,6 +722,8 @@ Examples:
   leo feed --left --solid --tbsp 1.5
   leo food --item "banana" --liked --reaction none --at "2pm" --tz Pacific/Auckland
   leo nap --ago 2h --for 50m
+  leo nap --start
+  leo wake
   leo pee
   leo poop --wet
   leo log --json
@@ -766,13 +797,14 @@ async function main() {
       return;
     case "nap":
     case "sleep":
-      await emit(await createTimed("sleep", flags));
+      await emit(await (flags.start ? startNap(flags) : createTimed("sleep", flags)));
       return;
     case "bedtime":
+      if (await openEvent("sleep")) fail("a nap is still running — end it with `leo wake` first.");
       await emit(await startOpen("bedtime", flags));
       return;
     case "wake":
-      await emit(await closeOpen("bedtime", flags));
+      await emit(await wake(flags));
       return;
     case "pee":
       await emit(await createDiaper(flags, { pee: true, poo: false }));

@@ -42,6 +42,8 @@ leo feed --bottle --ml 120      # a 120ml bottle, now
 leo feed --left                 # nursed on the left
 leo feed --left --right --for 18m   # both sides, lasted 18 minutes
 leo nap --ago 2h --for 50m      # a 50-min nap that started 2 hours ago
+leo nap --start                 # he just fell asleep; the display says "Napping since"
+leo wake                        # he woke up: ends the running nap, or else the night
 leo pee                         # wet diaper
 leo poop                        # dirty diaper
 leo poop --wet                  # dirty AND wet
@@ -50,7 +52,9 @@ leo diaper                      # a dry change (neither pee nor poop)
 
 - **feed** needs at least one source: `--left`, `--right`, and/or `--bottle`.
   `--ml <n>` records bottle volume (and implies `--bottle`).
-- **nap** takes no flags of its own; use `--for`/`--ago` for duration and timing.
+- **nap** logs a finished nap; use `--for`/`--ago` for duration and timing. When he's
+  *just fallen asleep*, use `nap --start` instead (`--ago`/`--at` to backdate it), then
+  `wake` when he's up. Don't also log that nap with `--for`.
 - **pee** / **poop** are shortcuts; `poop --wet` marks it wet too. Use `diaper
   --pee --poo` for the explicit form, or bare `diaper` for a dry change.
 - **feeds and naps** are recorded as completed events. Add `--for <dur>` to give

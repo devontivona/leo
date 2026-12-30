@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out="$1"; shift
-[ $# -gt 0 ] || set -- morning nursing lunch afternoon due overdue napping feed-due dinner evening bedtime asleep busy stale no-plan empty
+[ $# -gt 0 ] || set -- morning nursing lunch afternoon due overdue napping feed-due dinner evening bedtime asleep busy stale no-plan napping-no-plan empty
 token="$(grep '^LEO_DISPLAY_TOKEN=' .env.local | cut -d= -f2-)"
 mkdir -p "$out"; failed=0
 for s in "$@"; do
